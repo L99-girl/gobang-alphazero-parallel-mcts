@@ -28,6 +28,9 @@ def main():
     parser.add_argument('--num_parallel', type=int, default=8)
     parser.add_argument('--no_reuse', action='store_true')
     parser.add_argument('--prune_tree', action='store_true')
+    parser.add_argument('--dirichlet_noise', action='store_true')
+    parser.add_argument('--dirichlet_alpha', type=float, default=0.3)
+    parser.add_argument('--dirichlet_eps', type=float, default=0.25)
     parser.add_argument('--tag', type=str, default='baseline')
     parser.add_argument('--epochs', type=int, default=5)
     parser.add_argument('--channels', type=int, default=64)
@@ -61,6 +64,9 @@ def main():
         'use_virtual_loss': True,
         'reuse_tree': not cli_args.no_reuse,
         'prune_tree': cli_args.prune_tree,
+        'dirichlet_noise': cli_args.dirichlet_noise,
+        'dirichlet_alpha': cli_args.dirichlet_alpha,
+        'dirichlet_epsilon': cli_args.dirichlet_eps,
         'tag': cli_args.tag,
     })
 

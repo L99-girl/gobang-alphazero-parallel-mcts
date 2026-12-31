@@ -6,6 +6,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
 TAGS = ['baseline', 'parallel_k4', 'parallel_k8']
+ENTROPY_TAGS = ['ctrl_k8', 'dir_k8']
 MAX_ITERS = 20
 
 
@@ -31,6 +32,10 @@ def summarize(tag):
     nw = sum(int(r['nwins']) for r in m)
     dr = sum(int(r['draws']) for r in m)
 
+    ent_col = None
+    if 'avg_target_entropy' in m[0] and m[0]['avg_target_entropy'] not in (None, ''):
+        ent_col = [float(r['avg_target_entropy']) for r in m if r.get('avg_target_entropy') not in (None, '')]
+
     return {
         'tag': tag,
         'iters': len(m),
@@ -41,6 +46,7 @@ def summarize(tag):
         'total_nwins': nw,
         'total_draws': dr,
         'new_win_rate': round(nw / (pw + nw), 4) if (pw + nw) > 0 else 0.0,
+        'last_target_entropy': round(ent_col[-1], 4) if ent_col else None,
         'loss_count': len(l),
     }
 
@@ -49,7 +55,6 @@ def plot_all():
     os.makedirs('./results/curves', exist_ok=True)
     summaries = []
 
-    # 1. Iteration time
     plt.figure()
     for tag in TAGS:
         rows = read_rows(f'./results/metrics_{tag}.csv', MAX_ITERS)
@@ -66,7 +71,6 @@ def plot_all():
     plt.savefig('./results/curves/iter_time.png', dpi=150)
     plt.close()
 
-    # 2. Cumulative accepted models
     plt.figure()
     for tag in TAGS:
         rows = read_rows(f'./results/metrics_{tag}.csv', MAX_ITERS)
@@ -87,7 +91,6 @@ def plot_all():
     plt.savefig('./results/curves/accepted.png', dpi=150)
     plt.close()
 
-    # 3. Training loss
     plt.figure()
     for tag in TAGS:
         rows = read_rows(f'./results/losses_{tag}.csv', MAX_ITERS)
@@ -104,7 +107,6 @@ def plot_all():
     plt.savefig('./results/curves/loss.png', dpi=150)
     plt.close()
 
-    # 4. Per-iteration new-model win rate
     plt.figure()
     for tag in TAGS:
         rows = read_rows(f'./results/metrics_{tag}.csv', MAX_ITERS)
@@ -124,8 +126,41 @@ def plot_all():
     plt.savefig('./results/curves/arena_winrate.png', dpi=150)
     plt.close()
 
-    # Summary json / md
-    for tag in TAGS:
+    # Policy entropy from network output in losses_*.csv
+    plt.figure()
+    for tag in ENTROPY_TAGS:
+        rows = read_rows(f'./results/losses_{tag}.csv', MAX_ITERS)
+        if not rows or 'policy_entropy' not in rows[0]:
+            continue
+        xs = list(range(1, len(rows) + 1))
+        ys = [float(r['policy_entropy']) for r in rows]
+        plt.plot(xs, ys, marker='o', label=tag)
+    plt.xlabel('Training Round')
+    plt.ylabel('Policy Entropy (NNet output)')
+    plt.title('Policy Entropy: ctrl_k8 vs dir_k8')
+    plt.legend()
+    plt.grid(True)
+    plt.savefig('./results/curves/policy_entropy.png', dpi=150)
+    plt.close()
+
+    # Target entropy from metrics_*.csv
+    plt.figure()
+    for tag in ENTROPY_TAGS:
+        rows = read_rows(f'./results/metrics_{tag}.csv', MAX_ITERS)
+        if not rows or 'avg_target_entropy' not in rows[0]:
+            continue
+        xs = [int(r['iter']) for r in rows]
+        ys = [float(r['avg_target_entropy']) for r in rows]
+        plt.plot(xs, ys, marker='o', label=tag)
+    plt.xlabel('Iteration')
+    plt.ylabel('Target Policy Entropy (MCTS π)')
+    plt.title('MCTS Target Entropy: ctrl_k8 vs dir_k8')
+    plt.legend()
+    plt.grid(True)
+    plt.savefig('./results/curves/target_entropy.png', dpi=150)
+    plt.close()
+
+    for tag in TAGS + ENTROPY_TAGS:
         s = summarize(tag)
         if s:
             summaries.append(s)
@@ -134,17 +169,15 @@ def plot_all():
         json.dump(summaries, f, indent=2, ensure_ascii=False)
 
     with open('./results/experiment_summary.md', 'w', encoding='utf-8') as f:
-        f.write('| Tag | Iters | Total Time (s) | Avg Iter Time (s) | Accepted | New/PWins+NWins | New Win Rate |\n')
+        f.write('| Tag | Iters | Total Time (s) | Avg Iter Time (s) | Accepted | New Win Rate | Last Target Entropy |\n')
         f.write('|---|---:|---:|---:|---:|---:|---:|\n')
         for s in summaries:
             f.write(
                 f"| {s['tag']} | {s['iters']} | {s['total_time_sec']} | {s['avg_iter_time_sec']} | "
-                f"{s['accepted_count']} | {s['total_nwins']}/{s['total_pwins'] + s['total_nwins']} | {s['new_win_rate']} |\n"
+                f"{s['accepted_count']} | {s['new_win_rate']} | {s['last_target_entropy']} |\n"
             )
 
     print('Saved curves to ./results/curves/')
-    for s in summaries:
-        print(s)
 
 
 if __name__ == '__main__':

@@ -13,34 +13,65 @@ class MCTS():
     """
     Handles the MCTS tree.
     Supports baseline single-threaded simulation and batch-parallel MCTS
-    with optional virtual loss, plus explicit subtree pruning for tree reuse.
+    with optional virtual loss, explicit subtree pruning, and root Dirichlet noise.
     """
 
     def __init__(self, game, nnet, args):
         self.game = game
         self.nnet = nnet
         self.args = args
-        self.Qsa = {}  # stores Q values for s,a
-        self.Nsa = {}  # stores #times edge s,a was visited
-        self.Ns = {}   # stores #times board s was visited
-        self.Ps = {}   # stores initial policy (returned by neural net)
-        self.Es = {}   # stores game.getGameEnded ended for board s
-        self.Vs = {}   # stores game.getValidMoves for board s
-        self.children = {}  # stores edge topology: (s, a) -> next_s
+        self.Qsa = {}
+        self.Nsa = {}
+        self.Ns = {}
+        self.Ps = {}
+        self.Es = {}
+        self.Vs = {}
+        self.children = {}
+        self.clean_Ps = {}
+        self._noise_root_s = None
         self.last_parallel_stats = None
+        self.last_policy_entropy = None
+
+    def _apply_noise_to_prior(self, s):
+        if s not in self.Ps or s not in self.Vs:
+            return
+        eps = self.args.get('dirichlet_epsilon', 0.25)
+        alpha = self.args.get('dirichlet_alpha', 0.3)
+        legal = [a for a, v in enumerate(self.Vs[s]) if v]
+        if not legal:
+            return
+        noise = np.random.dirichlet([alpha] * len(legal))
+        base = self.clean_Ps[s] if s in self.clean_Ps else self.Ps[s]
+        noisy = (1.0 - eps) * np.asarray(base, dtype=np.float64).copy()
+        for idx, a in enumerate(legal):
+            noisy[a] += eps * noise[idx]
+        total = np.sum(noisy)
+        if total > 0:
+            noisy /= total
+        self.Ps[s] = noisy
+
+    def _compute_entropy(self, probs):
+        arr = np.asarray(probs, dtype=np.float64)
+        arr = arr[arr > 0]
+        if len(arr) == 0:
+            return 0.0
+        return float(-np.sum(arr * np.log(arr)))
 
     def getActionProb(self, canonicalBoard, temp=1):
-        """
-        This function performs numMCTSSims simulations of MCTS starting from
-        canonicalBoard.
-
-        Returns:
-            probs: a policy vector where the probability of the ith action is
-                   proportional to Nsa[(s,a)]**(1./temp)
-        """
         self.last_parallel_stats = None
-        use_parallel = getattr(self.args, 'use_parallel_mcts', False)
-        num_parallel = getattr(self.args, 'num_parallel', 1)
+        self.last_policy_entropy = None
+        use_parallel = self.args.get('use_parallel_mcts', False)
+        num_parallel = self.args.get('num_parallel', 1)
+
+        root_s = self.game.stringRepresentation(canonicalBoard)
+        if self.args.get('dirichlet_noise', False) and temp > 0:
+            if root_s not in self.Es:
+                self.Es[root_s] = self.game.getGameEnded(canonicalBoard, 1)
+            if self.Es[root_s] == 0:
+                if root_s in self.Ps and root_s in self.Vs:
+                    self._apply_noise_to_prior(root_s)
+                else:
+                    self._noise_root_s = root_s
 
         if use_parallel and num_parallel > 1:
             self.search_parallel(canonicalBoard, num_parallel)
@@ -59,63 +90,49 @@ class MCTS():
             bestA = np.random.choice(bestAs)
             probs = [0] * len(counts)
             probs[bestA] = 1
+            self.last_policy_entropy = 0.0
             return probs
 
         counts = [x ** (1. / temp) for x in counts]
         counts_sum = float(sum(counts))
         probs = [x / counts_sum for x in counts]
+        self.last_policy_entropy = self._compute_entropy(probs)
         return probs
 
     def search(self, canonicalBoard):
-        """
-        This function performs one iteration of MCTS. It is recursively called
-        till a leaf node is found. The action chosen at each node is one that
-        has the maximum upper confidence bound as in the paper.
-
-        Once a leaf node is found, the neural network is called to return an
-        initial policy P and a value v for the state. This value is propagated
-        up the search path. In case the leaf node is a terminal state, the
-        outcome is propagated up the search path. The values of Ns, Nsa, Qsa are
-        updated.
-
-        NOTE: the return values are the negative of the value of the current
-        state. This is done since v is in [-1,1] and if v is the value of a
-        state for the current player, then its value is -v for the other player.
-
-        Returns:
-            v: the negative of the value of the current canonicalBoard
-        """
         s = self.game.stringRepresentation(canonicalBoard)
 
         if s not in self.Es:
             self.Es[s] = self.game.getGameEnded(canonicalBoard, 1)
         if self.Es[s] != 0:
-            # terminal node
             return -self.Es[s]
 
         if s not in self.Ps:
-            # leaf node
             self.Ps[s], v = self.nnet.predict(canonicalBoard)
             valids = self.game.getValidMoves(canonicalBoard, 1)
-            self.Ps[s] = self.Ps[s] * valids  # masking invalid moves
+            self.Ps[s] = self.Ps[s] * valids
             sum_Ps_s = np.sum(self.Ps[s])
             if sum_Ps_s > 0:
-                self.Ps[s] /= sum_Ps_s  # renormalize
+                self.Ps[s] /= sum_Ps_s
             else:
-                # if all valid moves were masked make all valid moves equally probable
                 log.error("All valid moves were masked, doing a workaround.")
                 self.Ps[s] = self.Ps[s] + valids
                 self.Ps[s] /= np.sum(self.Ps[s])
 
+            self.clean_Ps[s] = np.asarray(self.Ps[s], dtype=np.float64).copy()
             self.Vs[s] = valids
             self.Ns[s] = 0
+
+            if self.args.get('dirichlet_noise', False) and self._noise_root_s == s:
+                self._apply_noise_to_prior(s)
+                self._noise_root_s = None
+
             return -v
 
         valids = self.Vs[s]
         cur_best = -float('inf')
         best_act = -1
 
-        # pick the action with the highest upper confidence bound
         for a in range(self.game.getActionSize()):
             if valids[a]:
                 if (s, a) in self.Qsa:
@@ -146,15 +163,9 @@ class MCTS():
         return -v
 
     def search_parallel(self, root_board, batch_size):
-        """
-        Batch-parallel MCTS with virtual loss.
-        Each batch selects up to batch_size paths using virtual loss,
-        evaluates unique leaf nodes with one batched neural network call,
-        then backs up values and clears virtual loss.
-        """
         total_sims = self.args.numMCTSSims
         done = 0
-        use_vl = getattr(self.args, 'use_virtual_loss', True)
+        use_vl = self.args.get('use_virtual_loss', True)
 
         root_s = self.game.stringRepresentation(root_board)
         if root_s not in self.Ps and root_s not in self.Es:
@@ -187,7 +198,6 @@ class MCTS():
             leaf_is_terminal = {}
             leaf_terminal_val = {}
 
-            # 1) Selection phase for k workers
             for _ in range(k):
                 board = root_board
                 path = []
@@ -199,14 +209,12 @@ class MCTS():
                         self.Es[s] = self.game.getGameEnded(board, 1)
 
                     if self.Es[s] != 0:
-                        # terminal node
                         leaf_is_terminal[s] = True
                         leaf_terminal_val[s] = self.Es[s]
                         workers.append((path, s, True))
                         break
 
                     if s not in self.Ps:
-                        # unexpanded leaf
                         if s not in leaf_boards:
                             leaf_boards[s] = board.copy()
                         workers.append((path, s, False))
@@ -259,7 +267,6 @@ class MCTS():
                 if c > 1:
                     total_dup_edges += (c - 1)
 
-            # 2) Batched leaf evaluation
             leaf_values = {}
             if leaf_boards:
                 states = list(leaf_boards.keys())
@@ -281,11 +288,16 @@ class MCTS():
                         pi = pi / np.sum(pi)
 
                     self.Ps[st] = pi
+                    self.clean_Ps[st] = np.asarray(pi, dtype=np.float64).copy()
                     self.Vs[st] = valids
                     self.Ns[st] = 0
+
+                    if self.args.get('dirichlet_noise', False) and self._noise_root_s == st:
+                        self._apply_noise_to_prior(st)
+                        self._noise_root_s = None
+
                     leaf_values[st] = v
 
-            # 3) Backup phase
             for path, leaf_s, is_terminal in workers:
                 if is_terminal:
                     v = -leaf_terminal_val[leaf_s]
@@ -321,12 +333,10 @@ class MCTS():
         self.Es.clear()
         self.Vs.clear()
         self.children.clear()
+        self.clean_Ps.clear()
+        self._noise_root_s = None
 
     def prune_to_subtree(self, root_board):
-        """
-        Keep only the subtree rooted at root_board.
-        Returns number of kept states.
-        """
         root_s = self.game.stringRepresentation(root_board)
 
         if root_s not in self.Ps and root_s not in self.Es:
@@ -356,5 +366,6 @@ class MCTS():
         self.Ps = {k: v for k, v in self.Ps.items() if k in keep_states}
         self.Es = {k: v for k, v in self.Es.items() if k in keep_states}
         self.Vs = {k: v for k, v in self.Vs.items() if k in keep_states}
+        self.clean_Ps = {k: v for k, v in self.clean_Ps.items() if k in keep_states}
 
         return len(keep_states)

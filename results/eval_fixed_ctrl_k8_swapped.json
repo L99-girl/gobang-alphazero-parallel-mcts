@@ -1,0 +1,316 @@
+{
+  "checkpoint": "results\\models\\ctrl_k8.pth.tar",
+  "sims": 50,
+  "games_per_seed": 20,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "swap_sides": true,
+  "opponents": {
+    "random": {
+      "total": {
+        "games": 60,
+        "wins": 60,
+        "losses": 0,
+        "draws": 0,
+        "win_rate": 1.0
+      },
+      "first": {
+        "games": 30,
+        "wins": 30,
+        "losses": 0,
+        "draws": 0,
+        "win_rate": 1.0
+      },
+      "second": {
+        "games": 30,
+        "wins": 30,
+        "losses": 0,
+        "draws": 0,
+        "win_rate": 1.0
+      },
+      "per_seed_win_rates": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "win_rate_mean": 1.0,
+      "win_rate_std": 0.0,
+      "per_seed": [
+        {
+          "total": {
+            "games": 20,
+            "wins": 20,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "first": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "second": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          }
+        },
+        {
+          "total": {
+            "games": 20,
+            "wins": 20,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "first": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "second": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          }
+        },
+        {
+          "total": {
+            "games": 20,
+            "wins": 20,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "first": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "second": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          }
+        }
+      ]
+    },
+    "greedy": {
+      "total": {
+        "games": 60,
+        "wins": 55,
+        "losses": 5,
+        "draws": 0,
+        "win_rate": 0.9167
+      },
+      "first": {
+        "games": 30,
+        "wins": 30,
+        "losses": 0,
+        "draws": 0,
+        "win_rate": 1.0
+      },
+      "second": {
+        "games": 30,
+        "wins": 25,
+        "losses": 5,
+        "draws": 0,
+        "win_rate": 0.8333
+      },
+      "per_seed_win_rates": [
+        0.75,
+        1.0,
+        1.0
+      ],
+      "win_rate_mean": 0.9167,
+      "win_rate_std": 0.1179,
+      "per_seed": [
+        {
+          "total": {
+            "games": 20,
+            "wins": 15,
+            "losses": 5,
+            "draws": 0,
+            "win_rate": 0.75
+          },
+          "first": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "second": {
+            "games": 10,
+            "wins": 5,
+            "losses": 5,
+            "draws": 0,
+            "win_rate": 0.5
+          }
+        },
+        {
+          "total": {
+            "games": 20,
+            "wins": 20,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "first": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "second": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          }
+        },
+        {
+          "total": {
+            "games": 20,
+            "wins": 20,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "first": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "second": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          }
+        }
+      ]
+    },
+    "minimax_d2": {
+      "total": {
+        "games": 60,
+        "wins": 56,
+        "losses": 4,
+        "draws": 0,
+        "win_rate": 0.9333
+      },
+      "first": {
+        "games": 30,
+        "wins": 30,
+        "losses": 0,
+        "draws": 0,
+        "win_rate": 1.0
+      },
+      "second": {
+        "games": 30,
+        "wins": 26,
+        "losses": 4,
+        "draws": 0,
+        "win_rate": 0.8667
+      },
+      "per_seed_win_rates": [
+        0.9,
+        1.0,
+        0.9
+      ],
+      "win_rate_mean": 0.9333,
+      "win_rate_std": 0.0471,
+      "per_seed": [
+        {
+          "total": {
+            "games": 20,
+            "wins": 18,
+            "losses": 2,
+            "draws": 0,
+            "win_rate": 0.9
+          },
+          "first": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "second": {
+            "games": 10,
+            "wins": 8,
+            "losses": 2,
+            "draws": 0,
+            "win_rate": 0.8
+          }
+        },
+        {
+          "total": {
+            "games": 20,
+            "wins": 20,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "first": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "second": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          }
+        },
+        {
+          "total": {
+            "games": 20,
+            "wins": 18,
+            "losses": 2,
+            "draws": 0,
+            "win_rate": 0.9
+          },
+          "first": {
+            "games": 10,
+            "wins": 10,
+            "losses": 0,
+            "draws": 0,
+            "win_rate": 1.0
+          },
+          "second": {
+            "games": 10,
+            "wins": 8,
+            "losses": 2,
+            "draws": 0,
+            "win_rate": 0.8
+          }
+        }
+      ]
+    }
+  }
+}

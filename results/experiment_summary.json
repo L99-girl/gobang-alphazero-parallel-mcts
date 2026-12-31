@@ -9,6 +9,7 @@
     "total_nwins": 240,
     "total_draws": 0,
     "new_win_rate": 0.6,
+    "last_target_entropy": null,
     "loss_count": 20
   },
   {
@@ -21,6 +22,7 @@
     "total_nwins": 225,
     "total_draws": 0,
     "new_win_rate": 0.5625,
+    "last_target_entropy": null,
     "loss_count": 20
   },
   {
@@ -33,6 +35,33 @@
     "total_nwins": 242,
     "total_draws": 0,
     "new_win_rate": 0.605,
+    "last_target_entropy": null,
+    "loss_count": 20
+  },
+  {
+    "tag": "ctrl_k8",
+    "iters": 20,
+    "total_time_sec": 267.61,
+    "avg_iter_time_sec": 13.38,
+    "accepted_count": 11,
+    "total_pwins": 188,
+    "total_nwins": 212,
+    "total_draws": 0,
+    "new_win_rate": 0.53,
+    "last_target_entropy": 1.9737,
+    "loss_count": 20
+  },
+  {
+    "tag": "dir_k8",
+    "iters": 20,
+    "total_time_sec": 273.65,
+    "avg_iter_time_sec": 13.68,
+    "accepted_count": 10,
+    "total_pwins": 173,
+    "total_nwins": 227,
+    "total_draws": 0,
+    "new_win_rate": 0.5675,
+    "last_target_entropy": 1.9382,
     "loss_count": 20
   }
 ]

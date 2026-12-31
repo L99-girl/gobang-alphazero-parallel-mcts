@@ -17,15 +17,10 @@ log = logging.getLogger(__name__)
 
 
 class Coach():
-    """
-    This class executes the self-play + learning. It uses the functions defined
-    in Game and NeuralNet. args are specified in main.py.
-    """
-
     def __init__(self, game, nnet, args):
         self.game = game
         self.nnet = nnet
-        self.pnet = self.nnet.__class__(self.game)  # the competitor network
+        self.pnet = self.nnet.__class__(self.game)
         self.args = args
         self.mcts = MCTS(self.game, self.nnet, self.args)
         self.trainExamplesHistory = []
@@ -88,6 +83,14 @@ class Coach():
                 trainExamples.extend(e)
             shuffle(trainExamples)
 
+            entropies = []
+            for ex in trainExamples:
+                p = np.asarray(ex[1], dtype=np.float64)
+                p = p[p > 0]
+                if len(p) > 0:
+                    entropies.append(float(-np.sum(p * np.log(p))))
+            avg_target_entropy = round(float(np.mean(entropies)), 4) if entropies else 0.0
+
             self.nnet.save_checkpoint(folder=self.args.checkpoint, filename='temp.pth.tar')
             self.pnet.load_checkpoint(folder=self.args.checkpoint, filename='temp.pth.tar')
             pmcts = MCTS(self.game, self.pnet, self.args)
@@ -111,8 +114,8 @@ class Coach():
             with open(csv_path, 'a', newline='') as f:
                 writer = csv.writer(f)
                 if not file_exists:
-                    writer.writerow(['iter', 'pwins', 'nwins', 'draws', 'accepted', 'iter_time_sec'])
-                writer.writerow([i, pwins, nwins, draws, accepted, round(elapsed, 2)])
+                    writer.writerow(['iter', 'pwins', 'nwins', 'draws', 'accepted', 'iter_time_sec', 'avg_target_entropy'])
+                writer.writerow([i, pwins, nwins, draws, accepted, round(elapsed, 2), avg_target_entropy])
 
             if pwins + nwins == 0 or float(nwins) / (pwins + nwins) < self.args.updateThreshold:
                 log.info('REJECTING NEW MODEL')

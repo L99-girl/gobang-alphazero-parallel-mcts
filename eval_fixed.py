@@ -19,6 +19,11 @@ def make_mcts_player(game, nnet, sims=50, parallel=False, num_parallel=8):
         'use_parallel_mcts': parallel,
         'num_parallel': num_parallel,
         'use_virtual_loss': True,
+        'reuse_tree': True,
+        'prune_tree': False,
+        'dirichlet_noise': False,
+        'dirichlet_alpha': 0.3,
+        'dirichlet_epsilon': 0.25,
     })
     mcts = MCTS(game, nnet, args)
     return lambda x: int(np.argmax(mcts.getActionProb(x, temp=0)))
