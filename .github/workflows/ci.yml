@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy tqdm coloredlogs matplotlib
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Check parameter alignment
+        run: python param_count.py
+
+      - name: Smoke test training pipeline
+        run: |
+          python main.py --parallel --num_parallel 8 --dirichlet_noise --dirichlet_alpha 0.3 --dirichlet_eps 0.25 --arch base --iters 1 --eps 4 --sims 10 --arena 4 --seed 42 --tag ci_smoke
+          test -f results/metrics_ci_smoke.csv
+          test -f results/losses_ci_smoke.csv
+
+      - name: Generate plots
+        run: python plot_results.py
