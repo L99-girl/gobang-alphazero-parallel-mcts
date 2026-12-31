@@ -26,6 +26,8 @@ def main():
     parser.add_argument('--seed', type=int, default=42)
     parser.add_argument('--parallel', action='store_true')
     parser.add_argument('--num_parallel', type=int, default=8)
+    parser.add_argument('--no_reuse', action='store_true')
+    parser.add_argument('--prune_tree', action='store_true')
     parser.add_argument('--tag', type=str, default='baseline')
     parser.add_argument('--epochs', type=int, default=5)
     parser.add_argument('--channels', type=int, default=64)
@@ -56,6 +58,9 @@ def main():
         'numItersForTrainExamplesHistory': 20,
         'use_parallel_mcts': cli_args.parallel,
         'num_parallel': cli_args.num_parallel,
+        'use_virtual_loss': True,
+        'reuse_tree': not cli_args.no_reuse,
+        'prune_tree': cli_args.prune_tree,
         'tag': cli_args.tag,
     })
 

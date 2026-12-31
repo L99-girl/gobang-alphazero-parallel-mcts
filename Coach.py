@@ -42,6 +42,9 @@ class Coach():
             canonicalBoard = self.game.getCanonicalForm(board, self.curPlayer)
             temp = int(episodeStep < self.args.tempThreshold)
 
+            if not getattr(self.args, 'reuse_tree', True):
+                self.mcts = MCTS(self.game, self.nnet, self.args)
+
             pi = self.mcts.getActionProb(canonicalBoard, temp=temp)
             sym = self.game.getSymmetries(canonicalBoard, pi)
             for b, p in sym:
@@ -54,6 +57,10 @@ class Coach():
 
             if r != 0:
                 return [(x[0], x[2], r * ((-1) ** (x[1] != self.curPlayer))) for x in trainExamples]
+
+            if getattr(self.args, 'reuse_tree', True) and getattr(self.args, 'prune_tree', False):
+                next_canonical = self.game.getCanonicalForm(board, self.curPlayer)
+                self.mcts.prune_to_subtree(next_canonical)
 
     def learn(self):
         for i in range(1, self.args.numIters + 1):
