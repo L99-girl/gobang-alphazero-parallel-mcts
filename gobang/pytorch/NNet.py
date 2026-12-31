@@ -6,13 +6,18 @@ import torch.optim as optim
 from torch.utils.data import DataLoader, TensorDataset
 
 from NeuralNet import NeuralNet
-from utils import dotdict
 from .GobangNNet import GobangNNet as GobangNNetPyTorch, args
+from .GobangResNNet import GobangResNNet
 
 
 class NNetWrapper(NeuralNet):
     def __init__(self, game):
-        self.nnet = GobangNNetPyTorch(game)
+        arch = args.get('arch', 'base')
+        if arch == 'res':
+            self.nnet = GobangResNNet(game, args)
+        else:
+            self.nnet = GobangNNetPyTorch(game)
+
         self.board_x, self.board_y = game.getBoardSize()
         self.action_size = game.getActionSize()
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -63,7 +68,7 @@ class NNetWrapper(NeuralNet):
         avg_v = total_loss_v / max(batches, 1)
         avg_entropy = total_entropy / max(batches, 1)
 
-        tag = getattr(args, 'tag', 'default')
+        tag = args.get('tag', 'default')
         os.makedirs('./results', exist_ok=True)
         loss_csv = os.path.join('./results', f'losses_{tag}.csv')
         file_exists = os.path.isfile(loss_csv)

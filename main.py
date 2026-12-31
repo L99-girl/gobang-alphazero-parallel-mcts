@@ -37,6 +37,9 @@ def main():
     parser.add_argument('--prioritized_replay', action='store_true')
     parser.add_argument('--replay_boost_latest', type=int, default=2)
     parser.add_argument('--replay_recent_window', type=int, default=2)
+    parser.add_argument('--arch', type=str, default='base', choices=['base', 'res'])
+    parser.add_argument('--res_channels', type=int, default=56)
+    parser.add_argument('--res_hidden', type=int, default=288)
     parser.add_argument('--tag', type=str, default='baseline')
     parser.add_argument('--epochs', type=int, default=5)
     parser.add_argument('--channels', type=int, default=64)
@@ -51,6 +54,9 @@ def main():
     nnet_args.epochs = cli_args.epochs
     nnet_args.num_channels = cli_args.channels
     nnet_args.tag = cli_args.tag
+    nnet_args.arch = cli_args.arch
+    nnet_args.res_channels = cli_args.res_channels
+    nnet_args.res_hidden = cli_args.res_hidden
 
     args = dotdict({
         'numIters': cli_args.iters,
@@ -79,6 +85,7 @@ def main():
         'use_prioritized_replay': cli_args.prioritized_replay,
         'replay_boost_latest': cli_args.replay_boost_latest,
         'replay_recent_window': cli_args.replay_recent_window,
+        'arch': cli_args.arch,
         'tag': cli_args.tag,
     })
 

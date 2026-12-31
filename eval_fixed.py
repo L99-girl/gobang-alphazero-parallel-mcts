@@ -8,6 +8,7 @@ import torch
 from gobang.GobangGame import GobangGame
 from gobang.GobangPlayers import RandomPlayer, GreedyGobangPlayer, MinimaxGobangPlayer
 from gobang.pytorch.NNet import NNetWrapper as nn
+from gobang.pytorch.NNet import args as nnet_args
 from MCTS import MCTS
 from utils import dotdict
 
@@ -116,10 +117,17 @@ def main():
     parser.add_argument('--parallel', action='store_true')
     parser.add_argument('--num_parallel', type=int, default=8)
     parser.add_argument('--minimax_depth', type=int, default=2)
+    parser.add_argument('--arch', type=str, default='base', choices=['base', 'res'])
+    parser.add_argument('--res_channels', type=int, default=56)
+    parser.add_argument('--res_hidden', type=int, default=288)
     parser.add_argument('--tag', type=str, default='eval')
     cli = parser.parse_args()
 
     seeds = [int(x.strip()) for x in cli.seeds.split(',') if x.strip()]
+
+    nnet_args.arch = cli.arch
+    nnet_args.res_channels = cli.res_channels
+    nnet_args.res_hidden = cli.res_hidden
 
     game = GobangGame(6, 4)
     nnet = nn(game)
@@ -137,6 +145,7 @@ def main():
 
     result = {
         'checkpoint': cli.checkpoint,
+        'arch': cli.arch,
         'sims': cli.sims,
         'games_per_seed': cli.games,
         'seeds': seeds,
