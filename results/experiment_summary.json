@@ -134,5 +134,22 @@
     "loss_count": 20,
     "final_loss_total": 2.9165,
     "final_policy_entropy": 2.5563
+  },
+  {
+    "tag": "dir_res_k8",
+    "iters": 20,
+    "total_time_sec": 324.56,
+    "avg_iter_time_sec": 16.23,
+    "accepted_count": 13,
+    "total_pwins": 176,
+    "total_nwins": 224,
+    "total_draws": 0,
+    "new_win_rate": 0.56,
+    "last_target_entropy": 1.9175,
+    "final_pool_size": 0,
+    "pool_hit_count": 0,
+    "loss_count": 0,
+    "final_loss_total": null,
+    "final_policy_entropy": null
   }
 ]

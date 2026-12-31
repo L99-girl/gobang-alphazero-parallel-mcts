@@ -1,0 +1,9 @@
+{
+  "baseline_params": 703526,
+  "resnet_se_params": 740858,
+  "diff": 37332,
+  "diff_pct": 5.31,
+  "res_channels": 56,
+  "res_hidden": 288,
+  "aligned_within_10pct": true
+}
