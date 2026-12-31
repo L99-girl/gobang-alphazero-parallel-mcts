@@ -1,4 +1,5 @@
 # Gobang AlphaZero with Parallel MCTS & Virtual Loss
+![CI](https://github.com/L99-girl/gobang-alphazero-parallel-mcts/actions/workflows/ci.yml/badge.svg)
 
 基于 `suragnair/alpha-zero-general` 的 PyTorch 复现与改进：在 6×6 四子连珠五子棋上完成 AlphaZero 自博弈训练闭环，并实现**批量并行 MCTS + Virtual Loss** 搜索以提升自博弈吞吐。
 
@@ -121,4 +122,19 @@ python main.py --parallel --num_parallel 8 --iters 20 --eps 20 --sims 50 --arena
 python eval_fixed.py --checkpoint results/models/parallel_k8.pth.tar --sims 50 --games 50 --tag parallel_k8
 
 # 画图与汇总
+python plot_results.py
+
+## 测试与 CI
+
+```bash
+# 运行全部单元测试
+python -m unittest discover -s tests -v
+
+# 本地快速冒烟
+python main.py --parallel --num_parallel 8 --dirichlet_noise --iters 1 --eps 4 --sims 10 --arena 4 --tag ci_smoke
+
+# 参数量对齐检查
+python param_count.py
+
+# 重新生成所有曲线与汇总
 python plot_results.py
