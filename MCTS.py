@@ -10,8 +10,9 @@ log = logging.getLogger(__name__)
 
 class MCTS():
     """
-    This class handles the MCTS tree.
-    Supports baseline single-threaded simulation and batch-parallel MCTS with virtual loss.
+    Handles the MCTS tree.
+    Supports baseline single-threaded simulation and batch-parallel MCTS
+    with optional virtual loss.
     """
 
     def __init__(self, game, nnet, args):
@@ -22,11 +23,12 @@ class MCTS():
         self.Nsa = {}
         self.Ns = {}
         self.Ps = {}
-
         self.Es = {}
         self.Vs = {}
+        self.last_parallel_stats = None
 
     def getActionProb(self, canonicalBoard, temp=1):
+        self.last_parallel_stats = None
         use_parallel = getattr(self.args, 'use_parallel_mcts', False)
         num_parallel = getattr(self.args, 'num_parallel', 1)
 
@@ -37,7 +39,10 @@ class MCTS():
                 self.search(canonicalBoard)
 
         s = self.game.stringRepresentation(canonicalBoard)
-        counts = [self.Nsa[(s, a)] if (s, a) in self.Nsa else 0 for a in range(self.game.getActionSize())]
+        counts = [
+            self.Nsa[(s, a)] if (s, a) in self.Nsa else 0
+            for a in range(self.game.getActionSize())
+        ]
 
         if temp == 0:
             bestAs = np.array(np.argwhere(counts == np.max(counts))).flatten()
@@ -108,22 +113,30 @@ class MCTS():
         return -v
 
     def search_parallel(self, root_board, batch_size):
-        """
-        Batch-parallel MCTS with virtual loss.
-        Each batch selects up to batch_size paths using virtual loss,
-        evaluates unique leaf nodes with one batched neural network call,
-        then backs up values and clears virtual loss.
-        """
         total_sims = self.args.numMCTSSims
         done = 0
+        use_vl = getattr(self.args, 'use_virtual_loss', True)
 
-        # If root is not expanded yet, expand it first (same as baseline first search)
         root_s = self.game.stringRepresentation(root_board)
         if root_s not in self.Ps and root_s not in self.Es:
             self.search(root_board)
             done += 1
         elif root_s in self.Es and self.Es[root_s] != 0:
+            self.last_parallel_stats = {
+                'total_sims': 0,
+                'batches': 0,
+                'workers': 0,
+                'unique_leaves': 0,
+                'unique_leaf_ratio': 0.0,
+                'duplicate_edge_ratio': 0.0,
+            }
             return
+
+        batches = 0
+        total_workers = 0
+        total_unique_leaves = 0
+        total_edges = 0
+        total_dup_edges = 0
 
         while done < total_sims:
             k = min(batch_size, total_sims - done)
@@ -135,12 +148,9 @@ class MCTS():
             leaf_is_terminal = {}
             leaf_terminal_val = {}
 
-            # 1) Selection phase for k workers
             for _ in range(k):
                 board = root_board
                 path = []
-                found_terminal = False
-                found_unexpanded = False
 
                 while True:
                     s = self.game.stringRepresentation(board)
@@ -149,16 +159,12 @@ class MCTS():
                         self.Es[s] = self.game.getGameEnded(board, 1)
 
                     if self.Es[s] != 0:
-                        # terminal node
-                        found_terminal = True
                         leaf_is_terminal[s] = True
                         leaf_terminal_val[s] = self.Es[s]
                         workers.append((path, s, True))
                         break
 
                     if s not in self.Ps:
-                        # unexpanded leaf
-                        found_unexpanded = True
                         if s not in leaf_boards:
                             leaf_boards[s] = board.copy()
                         workers.append((path, s, False))
@@ -167,18 +173,20 @@ class MCTS():
                     valids = self.Vs[s]
                     cur_best = -float('inf')
                     best_act = -1
-                    ns_virtual = self.Ns[s] + vNs.get(s, 0)
+                    ns_virtual = self.Ns[s] + (vNs.get(s, 0) if use_vl else 0)
 
                     for a in range(self.game.getActionSize()):
                         if valids[a]:
                             n_real = self.Nsa.get((s, a), 0)
-                            vn = vNsa.get((s, a), 0)
+                            vn = vNsa.get((s, a), 0) if use_vl else 0
                             n_tot = n_real + vn
                             q_real = self.Qsa.get((s, a), 0.0)
+
                             if n_tot > 0:
                                 q_tot = (q_real * n_real + (-1.0) * vn) / n_tot
                             else:
                                 q_tot = 0.0
+
                             u = q_tot + self.args.cpuct * self.Ps[s][a] * math.sqrt(ns_virtual + EPS) / (
                                     1 + n_tot)
                             if u > cur_best:
@@ -187,13 +195,27 @@ class MCTS():
 
                     a = best_act
                     path.append((s, a))
-                    vNsa[(s, a)] = vNsa.get((s, a), 0) + 1
-                    vNs[s] = vNs.get(s, 0) + 1
+
+                    if use_vl:
+                        vNsa[(s, a)] = vNsa.get((s, a), 0) + 1
+                        vNs[s] = vNs.get(s, 0) + 1
 
                     next_s, next_player = self.game.getNextState(board, 1, a)
                     board = self.game.getCanonicalForm(next_s, next_player)
 
-            # 2) Batched leaf evaluation
+            batches += 1
+            total_workers += len(workers)
+            total_unique_leaves += len(set(w[1] for w in workers))
+
+            edge_counts = {}
+            for path, _, _ in workers:
+                for edge in path:
+                    edge_counts[edge] = edge_counts.get(edge, 0) + 1
+            for c in edge_counts.values():
+                total_edges += c
+                if c > 1:
+                    total_dup_edges += (c - 1)
+
             leaf_values = {}
             if leaf_boards:
                 states = list(leaf_boards.keys())
@@ -219,7 +241,6 @@ class MCTS():
                     self.Ns[st] = 0
                     leaf_values[st] = v
 
-            # 3) Backup phase
             for path, leaf_s, is_terminal in workers:
                 if is_terminal:
                     v = -leaf_terminal_val[leaf_s]
@@ -237,3 +258,12 @@ class MCTS():
                     v = -v
 
             done += k
+
+        self.last_parallel_stats = {
+            'total_sims': done,
+            'batches': batches,
+            'workers': total_workers,
+            'unique_leaves': total_unique_leaves,
+            'unique_leaf_ratio': round(total_unique_leaves / max(total_workers, 1), 4),
+            'duplicate_edge_ratio': round(total_dup_edges / max(total_edges, 1), 4),
+        }
