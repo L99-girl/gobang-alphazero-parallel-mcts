@@ -148,8 +148,8 @@
     "last_target_entropy": 1.9175,
     "final_pool_size": 0,
     "pool_hit_count": 0,
-    "loss_count": 0,
-    "final_loss_total": null,
-    "final_policy_entropy": null
+    "loss_count": 20,
+    "final_loss_total": 2.9621,
+    "final_policy_entropy": 2.5745
   }
 ]
