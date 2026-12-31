@@ -5,7 +5,7 @@ import sys
 import time
 from collections import deque
 from pickle import Pickler, Unpickler
-from random import shuffle
+from random import shuffle, choice, random
 
 import numpy as np
 from tqdm import tqdm
@@ -25,6 +25,7 @@ class Coach():
         self.mcts = MCTS(self.game, self.nnet, self.args)
         self.trainExamplesHistory = []
         self.skipFirstSelfPlay = False
+        self.opponent_pool = []
 
     def executeEpisode(self):
         trainExamples = []
@@ -37,7 +38,7 @@ class Coach():
             canonicalBoard = self.game.getCanonicalForm(board, self.curPlayer)
             temp = int(episodeStep < self.args.tempThreshold)
 
-            if not getattr(self.args, 'reuse_tree', True):
+            if not self.args.get('reuse_tree', True):
                 self.mcts = MCTS(self.game, self.nnet, self.args)
 
             pi = self.mcts.getActionProb(canonicalBoard, temp=temp)
@@ -53,7 +54,7 @@ class Coach():
             if r != 0:
                 return [(x[0], x[2], r * ((-1) ** (x[1] != self.curPlayer))) for x in trainExamples]
 
-            if getattr(self.args, 'reuse_tree', True) and getattr(self.args, 'prune_tree', False):
+            if self.args.get('reuse_tree', True) and self.args.get('prune_tree', False):
                 next_canonical = self.game.getCanonicalForm(board, self.curPlayer)
                 self.mcts.prune_to_subtree(next_canonical)
 
@@ -78,11 +79,22 @@ class Coach():
 
             self.saveTrainExamples(i - 1)
 
+            # 构建训练样本：普通合并 or 新近度优先回放
             trainExamples = []
-            for e in self.trainExamplesHistory:
-                trainExamples.extend(e)
+            hist_len = len(self.trainExamplesHistory)
+            if self.args.get('use_prioritized_replay', False):
+                boost_latest = int(self.args.get('replay_boost_latest', 2))
+                recent_window = int(self.args.get('replay_recent_window', 2))
+                for idx, e in enumerate(self.trainExamplesHistory):
+                    repeat = boost_latest if idx >= hist_len - recent_window else 1
+                    for _ in range(repeat):
+                        trainExamples.extend(e)
+            else:
+                for e in self.trainExamplesHistory:
+                    trainExamples.extend(e)
             shuffle(trainExamples)
 
+            # 目标策略熵统计
             entropies = []
             for ex in trainExamples:
                 p = np.asarray(ex[1], dtype=np.float64)
@@ -93,6 +105,16 @@ class Coach():
 
             self.nnet.save_checkpoint(folder=self.args.checkpoint, filename='temp.pth.tar')
             self.pnet.load_checkpoint(folder=self.args.checkpoint, filename='temp.pth.tar')
+
+            opponent_source = 'prev'
+            if self.args.get('use_opponent_pool', False) and self.opponent_pool:
+                if random() < float(self.args.get('pool_sample_prob', 0.5)):
+                    chosen = choice(self.opponent_pool)
+                    self.pnet.load_checkpoint(folder=self.args.checkpoint, filename=chosen)
+                    opponent_source = chosen
+                else:
+                    opponent_source = 'prev'
+
             pmcts = MCTS(self.game, self.pnet, self.args)
 
             self.nnet.train(trainExamples)
@@ -108,14 +130,22 @@ class Coach():
             accepted = 1 if (pwins + nwins > 0 and float(nwins) / (pwins + nwins) >= self.args.updateThreshold) else 0
             elapsed = time.time() - iter_start
             os.makedirs('./results', exist_ok=True)
-            tag = getattr(self.args, 'tag', 'default')
+            tag = self.args.get('tag', 'default')
             csv_path = os.path.join('./results', f'metrics_{tag}.csv')
             file_exists = os.path.isfile(csv_path)
             with open(csv_path, 'a', newline='') as f:
                 writer = csv.writer(f)
                 if not file_exists:
-                    writer.writerow(['iter', 'pwins', 'nwins', 'draws', 'accepted', 'iter_time_sec', 'avg_target_entropy'])
-                writer.writerow([i, pwins, nwins, draws, accepted, round(elapsed, 2), avg_target_entropy])
+                    writer.writerow([
+                        'iter', 'pwins', 'nwins', 'draws', 'accepted',
+                        'iter_time_sec', 'avg_target_entropy',
+                        'opponent_source', 'pool_size'
+                    ])
+                writer.writerow([
+                    i, pwins, nwins, draws, accepted,
+                    round(elapsed, 2), avg_target_entropy,
+                    opponent_source, len(self.opponent_pool)
+                ])
 
             if pwins + nwins == 0 or float(nwins) / (pwins + nwins) < self.args.updateThreshold:
                 log.info('REJECTING NEW MODEL')
@@ -124,6 +154,11 @@ class Coach():
                 log.info('ACCEPTING NEW MODEL')
                 self.nnet.save_checkpoint(folder=self.args.checkpoint, filename=self.getCheckpointFile(i))
                 self.nnet.save_checkpoint(folder=self.args.checkpoint, filename='best.pth.tar')
+                if self.args.get('use_opponent_pool', False):
+                    self.opponent_pool.append(self.getCheckpointFile(i))
+                    max_pool = int(self.args.get('max_pool_size', 5))
+                    if len(self.opponent_pool) > max_pool:
+                        self.opponent_pool.pop(0)
 
     def getCheckpointFile(self, iteration):
         return 'checkpoint_' + str(iteration) + '.pth.tar'

@@ -31,6 +31,12 @@ def main():
     parser.add_argument('--dirichlet_noise', action='store_true')
     parser.add_argument('--dirichlet_alpha', type=float, default=0.3)
     parser.add_argument('--dirichlet_eps', type=float, default=0.25)
+    parser.add_argument('--opponent_pool', action='store_true')
+    parser.add_argument('--max_pool_size', type=int, default=5)
+    parser.add_argument('--pool_sample_prob', type=float, default=0.5)
+    parser.add_argument('--prioritized_replay', action='store_true')
+    parser.add_argument('--replay_boost_latest', type=int, default=2)
+    parser.add_argument('--replay_recent_window', type=int, default=2)
     parser.add_argument('--tag', type=str, default='baseline')
     parser.add_argument('--epochs', type=int, default=5)
     parser.add_argument('--channels', type=int, default=64)
@@ -67,6 +73,12 @@ def main():
         'dirichlet_noise': cli_args.dirichlet_noise,
         'dirichlet_alpha': cli_args.dirichlet_alpha,
         'dirichlet_epsilon': cli_args.dirichlet_eps,
+        'use_opponent_pool': cli_args.opponent_pool,
+        'max_pool_size': cli_args.max_pool_size,
+        'pool_sample_prob': cli_args.pool_sample_prob,
+        'use_prioritized_replay': cli_args.prioritized_replay,
+        'replay_boost_latest': cli_args.replay_boost_latest,
+        'replay_recent_window': cli_args.replay_recent_window,
         'tag': cli_args.tag,
     })
 
