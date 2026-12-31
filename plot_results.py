@@ -10,8 +10,9 @@ import numpy as np
 CORE_TAGS = ['baseline', 'parallel_k4', 'parallel_k8']
 NOISE_TAGS = ['ctrl_k8', 'dir_k8']
 STABILITY_TAGS = ['dir_pool_k8', 'dir_replay_k8', 'dir_pool_replay_k8']
-ALL_TAGS = CORE_TAGS + NOISE_TAGS + STABILITY_TAGS
-ENTROPY_TAGS = NOISE_TAGS + STABILITY_TAGS
+ARCH_TAGS = ['dir_res_k8']
+ALL_TAGS = CORE_TAGS + NOISE_TAGS + STABILITY_TAGS + ARCH_TAGS
+ENTROPY_TAGS = NOISE_TAGS + STABILITY_TAGS + ARCH_TAGS
 MAX_ITERS = 20
 
 
@@ -181,7 +182,7 @@ def plot_entropy():
     if has_data:
         plt.xlabel('Training Round')
         plt.ylabel('Policy Entropy (NNet output)')
-        plt.title('Policy Entropy: Noise & Stability Ablation')
+        plt.title('Policy Entropy: Noise / Stability / Arch Ablation')
         plt.legend(fontsize=8)
         plt.grid(True)
         plt.tight_layout()
@@ -207,7 +208,7 @@ def plot_entropy():
     if has_data:
         plt.xlabel('Iteration')
         plt.ylabel('Target Policy Entropy (MCTS pi)')
-        plt.title('MCTS Target Entropy: Noise & Stability Ablation')
+        plt.title('MCTS Target Entropy: Noise / Stability / Arch Ablation')
         plt.legend(fontsize=8)
         plt.grid(True)
         plt.tight_layout()
@@ -272,73 +273,27 @@ def summarize_eval():
 def main():
     os.makedirs('./results/curves', exist_ok=True)
 
-    # 全部 tag 的总览图
+    # 1) 全量 tag 总览（自动包含 dir_res_k8）
     plot_time_and_accept(ALL_TAGS, 'all')
     plot_loss(ALL_TAGS, 'loss.png')
 
-    # 兼容旧报告引用的文件名：核心与噪声主图
-    plt.figure()
-    for tag in CORE_TAGS + ['dir_k8']:
-        rows = read_rows(f'./results/metrics_{tag}.csv', MAX_ITERS)
-        if not rows:
-            continue
-        xs = [int(safe_float(r.get('iter'))) for r in rows]
-        ys = [safe_float(r.get('iter_time_sec')) for r in rows]
-        plt.plot(xs, ys, marker='o', label=tag)
-    plt.xlabel('Iteration')
-    plt.ylabel('Iteration Time (s)')
-    plt.title('Iteration Time: Baseline vs Parallel MCTS')
-    plt.legend()
-    plt.grid(True)
-    plt.savefig('./results/curves/iter_time.png', dpi=150)
-    plt.close()
+    # 2) 兼容旧报告文件名：核心 + dir_k8 主图
+    plot_time_and_accept(CORE_TAGS + ['dir_k8'], 'core')
+    os.replace('./results/curves/core_iter_time.png', './results/curves/iter_time.png')
+    os.replace('./results/curves/core_accepted.png', './results/curves/accepted.png')
+    os.replace('./results/curves/core_arena_winrate.png', './results/curves/arena_winrate.png')
 
-    plt.figure()
-    for tag in CORE_TAGS + ['dir_k8']:
-        rows = read_rows(f'./results/metrics_{tag}.csv', MAX_ITERS)
-        if not rows:
-            continue
-        xs = [int(safe_float(r.get('iter'))) for r in rows]
-        cum = []
-        c = 0
-        for r in rows:
-            c += int(safe_float(r.get('accepted')))
-            cum.append(c)
-        plt.plot(xs, cum, marker='o', label=tag)
-    plt.xlabel('Iteration')
-    plt.ylabel('Cumulative Accepted Models')
-    plt.title('Accepted Models Over Iterations')
-    plt.legend()
-    plt.grid(True)
-    plt.savefig('./results/curves/accepted.png', dpi=150)
-    plt.close()
-
-    plt.figure()
-    for tag in CORE_TAGS + ['dir_k8']:
-        rows = read_rows(f'./results/metrics_{tag}.csv', MAX_ITERS)
-        if not rows:
-            continue
-        xs = [int(safe_float(r.get('iter'))) for r in rows]
-        ys = []
-        for r in rows:
-            pw = int(safe_float(r.get('pwins')))
-            nw = int(safe_float(r.get('nwins')))
-            ys.append(nw / (pw + nw) if (pw + nw) > 0 else 0.0)
-        plt.plot(xs, ys, marker='o', label=tag)
-    plt.xlabel('Iteration')
-    plt.ylabel('New Model Win Rate in Arena')
-    plt.title('Arena New-Model Win Rate')
-    plt.legend()
-    plt.grid(True)
-    plt.savefig('./results/curves/arena_winrate.png', dpi=150)
-    plt.close()
-
-    # 稳定性消融单独对比图
+    # 3) 稳定性消融单独对比图
     plot_time_and_accept(['dir_k8'] + STABILITY_TAGS, 'stability')
+
+    # 4) 网络结构对齐消融单独对比图：dir_k8 vs dir_res_k8
+    plot_time_and_accept(['dir_k8'] + ARCH_TAGS, 'arch')
+
+    # 5) 熵曲线与对手池规模
     plot_entropy()
     plot_stability_specific()
 
-    # 汇总表
+    # 6) 训练指标汇总
     summaries = []
     for tag in ALL_TAGS:
         s = summarize(tag)
@@ -362,7 +317,9 @@ def main():
                 f"{s['final_policy_entropy']} |\n"
             )
 
+    # 7) 固定对手评估汇总（自动包含 dir_res_k8）
     summarize_eval()
+
     print('Saved curves to ./results/curves/')
     print('Saved ./results/experiment_summary.md and ./results/eval_summary.md')
 
