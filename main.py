@@ -1,0 +1,86 @@
+import argparse
+import logging
+import random
+
+import coloredlogs
+import numpy as np
+import torch
+
+from Coach import Coach
+from gobang.GobangGame import GobangGame as Game
+from gobang.pytorch.NNet import NNetWrapper as nn
+from gobang.pytorch.NNet import args as nnet_args
+from utils import *
+
+log = logging.getLogger(__name__)
+
+coloredlogs.install(level='INFO')
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--iters', type=int, default=5)
+    parser.add_argument('--eps', type=int, default=10)
+    parser.add_argument('--sims', type=int, default=25)
+    parser.add_argument('--arena', type=int, default=10)
+    parser.add_argument('--seed', type=int, default=42)
+    parser.add_argument('--parallel', action='store_true')
+    parser.add_argument('--num_parallel', type=int, default=8)
+    parser.add_argument('--tag', type=str, default='baseline')
+    parser.add_argument('--epochs', type=int, default=5)
+    parser.add_argument('--channels', type=int, default=64)
+    cli_args = parser.parse_args()
+
+    random.seed(cli_args.seed)
+    np.random.seed(cli_args.seed)
+    torch.manual_seed(cli_args.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(cli_args.seed)
+
+    nnet_args.epochs = cli_args.epochs
+    nnet_args.num_channels = cli_args.channels
+    nnet_args.tag = cli_args.tag
+
+    args = dotdict({
+        'numIters': cli_args.iters,
+        'numEps': cli_args.eps,
+        'tempThreshold': 10,
+        'updateThreshold': 0.55,
+        'maxlenOfQueue': 100000,
+        'numMCTSSims': cli_args.sims,
+        'arenaCompare': cli_args.arena,
+        'cpuct': 1.0,
+        'checkpoint': './temp/',
+        'load_model': False,
+        'load_folder_file': ('./temp', 'best.pth.tar'),
+        'numItersForTrainExamplesHistory': 20,
+        'use_parallel_mcts': cli_args.parallel,
+        'num_parallel': cli_args.num_parallel,
+        'tag': cli_args.tag,
+    })
+
+    log.info('Loading %s...', Game.__name__)
+    g = Game(6, 4)
+
+    log.info('Loading %s...', nn.__name__)
+    nnet = nn(g)
+
+    if args.load_model:
+        log.info('Loading checkpoint "%s/%s"...', args.load_folder_file[0], args.load_folder_file[1])
+        nnet.load_checkpoint(args.load_folder_file[0], args.load_folder_file[1])
+    else:
+        log.warning('Not loading a checkpoint!')
+
+    log.info('Loading the Coach...')
+    c = Coach(g, nnet, args)
+
+    if args.load_model:
+        log.info("Loading 'trainExamples' from file...")
+        c.loadTrainExamples()
+
+    log.info('Starting the learning process 🎉')
+    c.learn()
+
+
+if __name__ == "__main__":
+    main()

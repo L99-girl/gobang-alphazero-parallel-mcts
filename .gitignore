@@ -1,0 +1,32 @@
+*.pyc
+.DS_Store
+
+/temp/
+/.project
+/.pydevproject
+
+# checkpoint
+checkpoints/
+
+# For PyCharm users
+.idea/
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.pth
+*.pth.tar
+*.pt
+*.h5
+*.pkl
+*.log
+logs/
+runs/
+temp/
+checkpoint/
+checkpoints/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

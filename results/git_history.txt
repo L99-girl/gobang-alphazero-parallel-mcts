@@ -1,0 +1,4 @@
+* e39c2e8 (HEAD -> master) fix: correct gobang game end sign and add baseline metrics logging
+* 775cd6e feat: add pytorch gobang network and pass smoke test
+* b595815 chore: setup local environment and baseline config
+* f1a78e0 (grafted) Update LICENSE, fix license year (#327)

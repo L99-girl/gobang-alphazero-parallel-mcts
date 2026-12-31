@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "C:\projects\alpha-zero-general\main.py", line 15, in <module>
+    from Coach import Coach
+  File "C:\projects\alpha-zero-general\Coach.py", line 128
+    tag = getattr(self.args, 'tag', 'default')
+IndentationError: unexpected indent

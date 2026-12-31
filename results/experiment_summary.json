@@ -1,0 +1,38 @@
+[
+  {
+    "tag": "baseline",
+    "iters": 20,
+    "total_time_sec": 554.14,
+    "avg_iter_time_sec": 27.71,
+    "accepted_count": 14,
+    "total_pwins": 160,
+    "total_nwins": 240,
+    "total_draws": 0,
+    "new_win_rate": 0.6,
+    "loss_count": 20
+  },
+  {
+    "tag": "parallel_k4",
+    "iters": 20,
+    "total_time_sec": 338.47,
+    "avg_iter_time_sec": 16.92,
+    "accepted_count": 9,
+    "total_pwins": 175,
+    "total_nwins": 225,
+    "total_draws": 0,
+    "new_win_rate": 0.5625,
+    "loss_count": 20
+  },
+  {
+    "tag": "parallel_k8",
+    "iters": 20,
+    "total_time_sec": 300.41,
+    "avg_iter_time_sec": 15.02,
+    "accepted_count": 14,
+    "total_pwins": 158,
+    "total_nwins": 242,
+    "total_draws": 0,
+    "new_win_rate": 0.605,
+    "loss_count": 20
+  }
+]

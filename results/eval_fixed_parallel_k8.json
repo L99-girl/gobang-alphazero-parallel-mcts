@@ -1,0 +1,14 @@
+{
+  "random": {
+    "wins": 50,
+    "losses": 0,
+    "draws": 0,
+    "win_rate": 1.0
+  },
+  "greedy": {
+    "wins": 48,
+    "losses": 2,
+    "draws": 0,
+    "win_rate": 0.96
+  }
+}
