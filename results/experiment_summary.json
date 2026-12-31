@@ -10,7 +10,11 @@
     "total_draws": 0,
     "new_win_rate": 0.6,
     "last_target_entropy": null,
-    "loss_count": 20
+    "final_pool_size": null,
+    "pool_hit_count": 0,
+    "loss_count": 20,
+    "final_loss_total": 2.1958,
+    "final_policy_entropy": null
   },
   {
     "tag": "parallel_k4",
@@ -23,7 +27,11 @@
     "total_draws": 0,
     "new_win_rate": 0.5625,
     "last_target_entropy": null,
-    "loss_count": 20
+    "final_pool_size": null,
+    "pool_hit_count": 0,
+    "loss_count": 20,
+    "final_loss_total": 2.4944,
+    "final_policy_entropy": null
   },
   {
     "tag": "parallel_k8",
@@ -36,7 +44,11 @@
     "total_draws": 0,
     "new_win_rate": 0.605,
     "last_target_entropy": null,
-    "loss_count": 20
+    "final_pool_size": null,
+    "pool_hit_count": 0,
+    "loss_count": 20,
+    "final_loss_total": 3.4085,
+    "final_policy_entropy": null
   },
   {
     "tag": "ctrl_k8",
@@ -49,7 +61,11 @@
     "total_draws": 0,
     "new_win_rate": 0.53,
     "last_target_entropy": 1.9737,
-    "loss_count": 20
+    "final_pool_size": null,
+    "pool_hit_count": 0,
+    "loss_count": 20,
+    "final_loss_total": 2.7903,
+    "final_policy_entropy": 2.4758
   },
   {
     "tag": "dir_k8",
@@ -62,6 +78,61 @@
     "total_draws": 0,
     "new_win_rate": 0.5675,
     "last_target_entropy": 1.9382,
-    "loss_count": 20
+    "final_pool_size": null,
+    "pool_hit_count": 0,
+    "loss_count": 20,
+    "final_loss_total": 3.001,
+    "final_policy_entropy": 2.5913
+  },
+  {
+    "tag": "dir_pool_k8",
+    "iters": 20,
+    "total_time_sec": 282.91,
+    "avg_iter_time_sec": 14.15,
+    "accepted_count": 11,
+    "total_pwins": 166,
+    "total_nwins": 234,
+    "total_draws": 0,
+    "new_win_rate": 0.585,
+    "last_target_entropy": 1.863,
+    "final_pool_size": 5,
+    "pool_hit_count": 8,
+    "loss_count": 20,
+    "final_loss_total": 2.865,
+    "final_policy_entropy": 2.5124
+  },
+  {
+    "tag": "dir_replay_k8",
+    "iters": 20,
+    "total_time_sec": 366.81,
+    "avg_iter_time_sec": 18.34,
+    "accepted_count": 16,
+    "total_pwins": 162,
+    "total_nwins": 238,
+    "total_draws": 0,
+    "new_win_rate": 0.595,
+    "last_target_entropy": 1.9262,
+    "final_pool_size": 0,
+    "pool_hit_count": 0,
+    "loss_count": 20,
+    "final_loss_total": 2.9346,
+    "final_policy_entropy": 2.5705
+  },
+  {
+    "tag": "dir_pool_replay_k8",
+    "iters": 20,
+    "total_time_sec": 406.23,
+    "avg_iter_time_sec": 20.31,
+    "accepted_count": 14,
+    "total_pwins": 163,
+    "total_nwins": 237,
+    "total_draws": 0,
+    "new_win_rate": 0.5925,
+    "last_target_entropy": 1.8637,
+    "final_pool_size": 5,
+    "pool_hit_count": 7,
+    "loss_count": 20,
+    "final_loss_total": 2.9165,
+    "final_policy_entropy": 2.5563
   }
 ]

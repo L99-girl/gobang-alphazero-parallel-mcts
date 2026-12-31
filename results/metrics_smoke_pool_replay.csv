@@ -1,0 +1,3 @@
+iter,pwins,nwins,draws,accepted,iter_time_sec,avg_target_entropy,opponent_source,pool_size
+1,1,3,0,1,2.43,1.8593,prev,0
+2,2,2,0,0,1.81,1.8563,checkpoint_1.pth.tar,1
