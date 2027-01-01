@@ -1,4 +1,3 @@
-import os
 import unittest
 
 import numpy as np
@@ -34,37 +33,34 @@ class TestGameRules(unittest.TestCase):
         self.game = GobangGame(6, 4)
 
     def test_win_four_directions(self):
-        # 横向 (x 变化, y 固定)
         board = self.game.getInitBoard()
         for x in range(4):
             board[x][1] = 1
         self.assertGreater(self.game.getGameEnded(board, 1), 0.5)
         self.assertLess(self.game.getGameEnded(board, -1), -0.5)
 
-        # 纵向 (y 变化, x 固定)
         board = self.game.getInitBoard()
         for y in range(4):
             board[2][y] = -1
         self.assertGreater(self.game.getGameEnded(board, -1), 0.5)
         self.assertLess(self.game.getGameEnded(board, 1), -0.5)
 
-        # 主对角
         board = self.game.getInitBoard()
         for k in range(4):
             board[k][k] = 1
         self.assertGreater(self.game.getGameEnded(board, 1), 0.5)
 
-        # 反对角
         board = self.game.getInitBoard()
         for k in range(4):
             board[k][3 - k] = -1
         self.assertGreater(self.game.getGameEnded(board, -1), 0.5)
 
     def test_draw_full_board_no_four(self):
-        board = self.game.getInitBoard()
-        idx = np.indices((6, 6)).sum(axis=0) % 2
-        board = np.where(idx == 0, 1, -1)
-        r = self.game.getGameEnded(board, 1)
+        # 4x4 棋盘配 5 连珠，不可能出现四方向连珠，满盘应为平局
+        game_draw = GobangGame(4, 5)
+        board = game_draw.getInitBoard()
+        board = np.where(np.indices((4, 4)).sum(axis=0) % 2 == 0, 1, -1)
+        r = game_draw.getGameEnded(board, 1)
         self.assertTrue(abs(r) < 1e-3)
 
     def test_valid_moves_initial_and_after_move(self):
