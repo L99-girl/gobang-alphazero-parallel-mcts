@@ -10,12 +10,6 @@ log = logging.getLogger(__name__)
 
 
 class MCTS():
-    """
-    Handles the MCTS tree.
-    Supports baseline single-threaded simulation and batch-parallel MCTS
-    with optional virtual loss, explicit subtree pruning, and root Dirichlet noise.
-    """
-
     def __init__(self, game, nnet, args):
         self.game = game
         self.nnet = nnet
@@ -37,7 +31,7 @@ class MCTS():
             return
         eps = self.args.get('dirichlet_epsilon', 0.25)
         alpha = self.args.get('dirichlet_alpha', 0.3)
-        legal = [a for a, v in enumerate(self.Vs[s]) if v]
+        legal = [int(a) for a in np.flatnonzero(self.Vs[s])]
         if not legal:
             return
         noise = np.random.dirichlet([alpha] * len(legal))
@@ -133,17 +127,17 @@ class MCTS():
         cur_best = -float('inf')
         best_act = -1
 
-        for a in range(self.game.getActionSize()):
-            if valids[a]:
-                if (s, a) in self.Qsa:
-                    u = self.Qsa[(s, a)] + self.args.cpuct * self.Ps[s][a] * math.sqrt(self.Ns[s]) / (
-                            1 + self.Nsa[(s, a)])
-                else:
-                    u = self.args.cpuct * self.Ps[s][a] * math.sqrt(self.Ns[s] + EPS)
+        for a in np.flatnonzero(valids):
+            a = int(a)
+            if (s, a) in self.Qsa:
+                u = self.Qsa[(s, a)] + self.args.cpuct * self.Ps[s][a] * math.sqrt(self.Ns[s]) / (
+                        1 + self.Nsa[(s, a)])
+            else:
+                u = self.args.cpuct * self.Ps[s][a] * math.sqrt(self.Ns[s] + EPS)
 
-                if u > cur_best:
-                    cur_best = u
-                    best_act = a
+            if u > cur_best:
+                cur_best = u
+                best_act = a
 
         a = best_act
         next_s, next_player = self.game.getNextState(canonicalBoard, 1, a)
@@ -225,23 +219,23 @@ class MCTS():
                     best_act = -1
                     ns_virtual = self.Ns[s] + (vNs.get(s, 0) if use_vl else 0)
 
-                    for a in range(self.game.getActionSize()):
-                        if valids[a]:
-                            n_real = self.Nsa.get((s, a), 0)
-                            vn = vNsa.get((s, a), 0) if use_vl else 0
-                            n_tot = n_real + vn
-                            q_real = self.Qsa.get((s, a), 0.0)
+                    for a in np.flatnonzero(valids):
+                        a = int(a)
+                        n_real = self.Nsa.get((s, a), 0)
+                        vn = vNsa.get((s, a), 0) if use_vl else 0
+                        n_tot = n_real + vn
+                        q_real = self.Qsa.get((s, a), 0.0)
 
-                            if n_tot > 0:
-                                q_tot = (q_real * n_real + (-1.0) * vn) / n_tot
-                            else:
-                                q_tot = 0.0
+                        if n_tot > 0:
+                            q_tot = (q_real * n_real + (-1.0) * vn) / n_tot
+                        else:
+                            q_tot = 0.0
 
-                            u = q_tot + self.args.cpuct * self.Ps[s][a] * math.sqrt(ns_virtual + EPS) / (
-                                    1 + n_tot)
-                            if u > cur_best:
-                                cur_best = u
-                                best_act = a
+                        u = q_tot + self.args.cpuct * self.Ps[s][a] * math.sqrt(ns_virtual + EPS) / (
+                                1 + n_tot)
+                        if u > cur_best:
+                            cur_best = u
+                            best_act = a
 
                     a = best_act
                     path.append((s, a))

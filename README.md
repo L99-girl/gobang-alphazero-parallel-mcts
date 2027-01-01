@@ -101,6 +101,26 @@
 
 结论：小棋盘 20 轮预算下，ResNet+SE 耗时增加约 18.6%，固定对手强度下降；容量优势需更大规模自博弈数据支撑。最终推荐配置仍为 `dir_k8`。
 
+## 大棋盘扩展与候选点剪枝
+
+支持 `--board_size`、`--win_len`、`--candidate_radius`。当 `candidate_radius > 0` 时，`getValidMoves` 仅保留已落子切比雪夫半径内的合法空位（空棋盘保留中心对称点），MCTS 选择循环改为 `np.flatnonzero(valids)`，避免在大棋盘上遍历大量非法动作。
+
+搜索基准（sims=50，repeats=5，并行 k=8，固定 4 子中盘局面）：
+
+| Board | Win | Radius | Valid Moves | Mean Time (ms) | Speedup vs r=0 | Top1 Agree | Dist Overlap |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 8x8 | 4 | 0 | 60 | 45.95 | 1.00× | 1.0 | 1.0000 |
+| 8x8 | 4 | 1 | 12 | 15.73 | 2.92× | 0.0 | 0.1837 |
+| 8x8 | 4 | 2 | 32 | 18.08 | 2.54× | 0.0 | 0.5102 |
+| 9x9 | 5 | 0 | 77 | 20.23 | 1.00× | 1.0 | 1.0000 |
+| 9x9 | 5 | 1 | 12 | 16.75 | 1.21× | 0.0 | 0.2041 |
+| 9x9 | 5 | 2 | 32 | 18.47 | 1.10× | 0.0 | 0.4082 |
+
+说明：
+- 候选剪枝显著减少根分支数与单次搜索耗时：8x8 上 r=1 将合法动作从 60 降至 12，平均搜索耗时从 45.95 ms 降至 15.73 ms（2.92×）；9x9 上 r=1 从 77 降至 12，耗时从 20.23 ms 降至 16.75 ms（1.21×）。
+- `top1_agreement` 与 `dist_overlap` 下降表明半径过小会带来明显的漏招/策略偏移风险（基准网络未加载训练权重，且 r=0 在 8x8 首次运行存在较大预热方差，std=60.48 ms）。
+- 8×8 四连珠 + r=1 已完成 3 轮自博弈冒烟训练：接受 2 个新模型（iter 1: 6/4 接受，iter 3: 8/2 接受），单轮 4.38~18.05 s，证明大棋盘 + 剪枝 + 并行 MCTS 链路可用。
+
 ## 快速开始
 
 ```bash
@@ -138,3 +158,9 @@ python param_count.py
 
 # 重新生成所有曲线与汇总
 python plot_results.py
+
+# 8x8 四连珠 + 候选点剪枝冒烟
+python main.py --board_size 8 --win_len 4 --candidate_radius 1 --parallel --num_parallel 8 --dirichlet_noise --dirichlet_alpha 0.3 --dirichlet_eps 0.25 --iters 3 --eps 10 --sims 25 --arena 10 --seed 42 --tag board8_r1_smoke
+
+# 候选点剪枝搜索基准
+python benchmark_candidate_pruning.py --boards 8:4,9:5 --radii 0,1,2 --sims 50 --repeats 5

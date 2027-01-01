@@ -6,11 +6,9 @@ class RandomPlayer():
         self.game = game
 
     def play(self, board):
-        a = np.random.randint(self.game.getActionSize())
         valids = self.game.getValidMoves(board, 1)
-        while valids[a] != 1:
-            a = np.random.randint(self.game.getActionSize())
-        return a
+        legal = np.flatnonzero(valids)
+        return int(np.random.choice(legal))
 
 
 class HumanGobangPlayer():
@@ -40,9 +38,8 @@ class GreedyGobangPlayer():
     def play(self, board):
         valids = self.game.getValidMoves(board, 1)
         candidates = []
-        for a in range(self.game.getActionSize()):
-            if valids[a] == 0:
-                continue
+        for a in np.flatnonzero(valids):
+            a = int(a)
             nextBoard, _ = self.game.getNextState(board, 1, a)
             score = self.game.getScore(nextBoard, 1)
             candidates += [(-score, a)]
@@ -51,7 +48,6 @@ class GreedyGobangPlayer():
 
 
 class MinimaxGobangPlayer():
-    """Negamax with alpha-beta pruning using heuristic getScore."""
     def __init__(self, game, depth=2):
         self.game = game
         self.depth = depth
@@ -65,7 +61,7 @@ class MinimaxGobangPlayer():
 
     def _negamax(self, board, depth, alpha, beta):
         valids = self.game.getValidMoves(board, 1)
-        legal = [a for a in range(self.game.getActionSize()) if valids[a]]
+        legal = [int(a) for a in np.flatnonzero(valids)]
         if not legal:
             return 0.0, None
 
@@ -90,7 +86,7 @@ class MinimaxGobangPlayer():
             elif depth <= 1:
                 val = float(self.game.getScore(nb, 1))
             else:
-                nc = -nb  # next player's canonical board
+                nc = -nb
                 child_val, _ = self._negamax(nc, depth - 1, -beta, -alpha)
                 val = -child_val
 
