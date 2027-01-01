@@ -121,6 +121,17 @@
 - `top1_agreement` 与 `dist_overlap` 下降表明半径过小会带来明显的漏招/策略偏移风险（基准网络未加载训练权重，且 r=0 在 8x8 首次运行存在较大预热方差，std=60.48 ms）。
 - 8×8 四连珠 + r=1 已完成 3 轮自博弈冒烟训练：接受 2 个新模型（iter 1: 6/4 接受，iter 3: 8/2 接受），单轮 4.38~18.05 s，证明大棋盘 + 剪枝 + 并行 MCTS 链路可用。
 
+## 多模型锦标赛与 Elo 工具
+
+`tournament.py` 支持模型 checkpoint 与脚本对手（Random / Greedy / Minimax）进行循环赛，自动交换先后手，并按成对胜负平统计计算 Elo 排名与可视化。
+
+```bash
+# 本地有 results/models/*.pth.tar 时
+python tournament.py --models baseline,parallel_k8,dir_k8,dir_pool_replay_k8 --script_opponents random,greedy,minimax_d2 --games 4 --sims 25 --parallel --num_parallel 8
+
+# 无权重/CI 环境：使用随机初始化模型 + 脚本对手做流水线验证
+python tournament.py --models random_init_a,random_init_b --script_opponents random --games 2 --sims 2 --seed 42
+
 ## 交互式演示：Gradio + MCTS 热图
 
 提供本地交互式演示，支持模型切换、人类先手/后手、合法落子选择、MCTS 访问热图、根节点价值与策略熵展示。
@@ -129,6 +140,7 @@
 pip install gradio
 python mcts_heatmap.py --example   # 生成示例热图
 python app.py                     # 启动 http://127.0.0.1:7860
+
 
 ## 快速开始
 
