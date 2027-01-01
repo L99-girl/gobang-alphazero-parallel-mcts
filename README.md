@@ -1,4 +1,5 @@
 # Gobang AlphaZero with Parallel MCTS & Virtual Loss
+![CI](https://github.com/L99-girl/gobang-alphazero-parallel-mcts/actions/workflows/ci.yml/badge.svg)
 
 基于 `suragnair/alpha-zero-general` 的 PyTorch 复现与改进：在 6×6 四子连珠五子棋上完成 AlphaZero 自博弈训练闭环，并实现**批量并行 MCTS + Virtual Loss** 搜索以提升自博弈吞吐。
 
@@ -89,6 +90,17 @@
 - 优先回放：对最近 2 轮样本重复 2 次，接受模型数最高，但训练耗时增加约 34%；
 - 两者结合可恢复 Greedy 98.3% / Minimax 100%，代价是约 1.48× 训练时间。小棋盘 20 轮下，Dirichlet 噪声仍是性价比最高的单项改进。
 
+  ## 网络结构对齐消融：ResNet+SE vs Baseline CNN
+
+在参数量严格对齐（703,526 vs 740,858，+5.31%）条件下，以 `dir_k8` 为控制组对比 20 轮：
+
+| 模型 | 平均每轮(s) | 接受模型 | vs Greedy | vs Minimax(d2) |
+|---|---:|---:|---:|---:|
+| dir_k8 (3层CNN) | 13.68 | 10/20 | 98.3% | 100% |
+| dir_res_k8 (Res+SE) | 16.23 | 13/20 | 88.3% | 78.3% |
+
+结论：小棋盘 20 轮预算下，ResNet+SE 耗时增加约 18.6%，固定对手强度下降；容量优势需更大规模自博弈数据支撑。最终推荐配置仍为 `dir_k8`。
+
 ## 快速开始
 
 ```bash
@@ -110,4 +122,19 @@ python main.py --parallel --num_parallel 8 --iters 20 --eps 20 --sims 50 --arena
 python eval_fixed.py --checkpoint results/models/parallel_k8.pth.tar --sims 50 --games 50 --tag parallel_k8
 
 # 画图与汇总
+python plot_results.py
+
+## 测试与 CI
+
+```bash
+# 运行全部单元测试
+python -m unittest discover -s tests -v
+
+# 本地快速冒烟
+python main.py --parallel --num_parallel 8 --dirichlet_noise --iters 1 --eps 4 --sims 10 --arena 4 --tag ci_smoke
+
+# 参数量对齐检查
+python param_count.py
+
+# 重新生成所有曲线与汇总
 python plot_results.py
