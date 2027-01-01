@@ -1,7 +1,8 @@
 # Gobang AlphaZero with Parallel MCTS & Virtual Loss
+
 ![CI](https://github.com/L99-girl/gobang-alphazero-parallel-mcts/actions/workflows/ci.yml/badge.svg)
 
-基于 `suragnair/alpha-zero-general` 的 PyTorch 复现与改进：在 6×6 四子连珠五子棋上完成 AlphaZero 自博弈训练闭环，并实现**批量并行 MCTS + Virtual Loss** 搜索以提升自博弈吞吐。
+基于 `suragnair/alpha-zero-general` 的 PyTorch 复现与改进：在 6×6 四子连珠五子棋上完成 AlphaZero 自博弈训练闭环，并实现**批量并行 MCTS + Virtual Loss** 搜索以提升自博弈吞吐，进一步完成严格评估、树复用剪枝、Dirichlet 噪声与策略熵监控、训练稳定性消融、参数量对齐网络结构消融、大棋盘候选点剪枝、多模型锦标赛 Elo 与 Gradio 交互演示。
 
 ## 核心结果（6×6 棋盘、4 子连珠、20 轮、seed=42）
 
@@ -24,7 +25,7 @@
    - 对被选边施加 virtual loss（虚拟访问 +1、虚拟价值 -1）避免同批重复选同一路径；
    - 收集叶节点后用 `predict_batch` 一次神经网络推理；
    - 逆序回溯真实价值并清除 virtual loss。
-     
+
 ## 严格评估与纯 MCTS 基准（swap sides + 3 seeds + Minimax）
 
 固定先手评估会高估胜率，因此后续评估改为先后手各半、seed=42/43/44、每对手每 seed 20 局：
@@ -46,8 +47,7 @@
 
 ## MCTS 树跨步复用与子树剪枝
 
-在 `MCTS.py` 中记录 `(s,a) -> next_s` 边拓扑，并实现 `prune_to_subtree(root_board)`：
-动作执行后把树剪到新根子树，避免父/兄弟分支长期累积。`Coach.py` 支持 `reuse_tree` 与 `prune_tree` 开关。
+在 `MCTS.py` 中记录 `(s,a) -> next_s` 边拓扑，并实现 `prune_to_subtree(root_board)`：动作执行后把树剪到新根子树，避免父/兄弟分支长期累积。`Coach.py` 支持 `reuse_tree` 与 `prune_tree` 开关。
 
 连续 MCTS 轨迹基准（6×6 四连，14 步上限，seed=123，k=8）：
 
@@ -90,7 +90,7 @@
 - 优先回放：对最近 2 轮样本重复 2 次，接受模型数最高，但训练耗时增加约 34%；
 - 两者结合可恢复 Greedy 98.3% / Minimax 100%，代价是约 1.48× 训练时间。小棋盘 20 轮下，Dirichlet 噪声仍是性价比最高的单项改进。
 
-  ## 网络结构对齐消融：ResNet+SE vs Baseline CNN
+## 网络结构对齐消融：ResNet+SE vs Baseline CNN
 
 在参数量严格对齐（703,526 vs 740,858，+5.31%）条件下，以 `dir_k8` 为控制组对比 20 轮：
 
@@ -131,6 +131,16 @@ python tournament.py --models baseline,parallel_k8,dir_k8,dir_pool_replay_k8 --s
 
 # 无权重/CI 环境：使用随机初始化模型 + 脚本对手做流水线验证
 python tournament.py --models random_init_a,random_init_b --script_opponents random --games 2 --sims 2 --seed 42
+```
+
+输出：
+- `results/tournament.csv`：逐局结果（p1/p2/先后手/winner/turns）；
+- `results/tournament_elo.json`：Elo、排名、统计、对局摘要、配置；
+- `results/tournament_elo.md`：Markdown 排名表与成对结果；
+- `results/curves/tournament_elo.png`：Elo 柱状图；
+- `results/curves/tournament_matrix.png`：成对得分矩阵热图。
+
+说明：`.pth.tar` 被 `.gitignore` 忽略，克隆仓库后默认没有模型权重，工具会自动回退随机初始化并在输出 `warnings` 中提示；本地训练后把权重放到 `results/models/` 即可参与正式锦标赛。
 
 ## 交互式演示：Gradio + MCTS 热图
 
@@ -140,7 +150,17 @@ python tournament.py --models random_init_a,random_init_b --script_opponents ran
 pip install gradio
 python mcts_heatmap.py --example   # 生成示例热图
 python app.py                     # 启动 http://127.0.0.1:7860
+```
 
+示例（`dir_k8`，6×6 四连珠，sims=50，并行 k=8）：
+
+![MCTS Heatmap](results/curves/demo_mcts_heatmap.png)
+
+热图说明：
+- 棋盘图：`X` 为 1 方，`O` 为 -1 方，蓝框为最近一步；
+- 热图：格子数字为根节点 MCTS 访问次数（未访问时显示先验概率），蓝框为 MCTS 首选动作；
+- 标题显示根节点价值 `v` 与策略熵 `H`；`pass` 的访问与概率在信息栏显示；
+- 模型文件缺失时自动回退随机初始化，方便克隆仓库直接体验。
 
 ## 快速开始
 
@@ -164,6 +184,7 @@ python eval_fixed.py --checkpoint results/models/parallel_k8.pth.tar --sims 50 -
 
 # 画图与汇总
 python plot_results.py
+```
 
 ## 测试与 CI
 
@@ -185,3 +206,83 @@ python main.py --board_size 8 --win_len 4 --candidate_radius 1 --parallel --num_
 
 # 候选点剪枝搜索基准
 python benchmark_candidate_pruning.py --boards 8:4,9:5 --radii 0,1,2 --sims 50 --repeats 5
+```
+
+GitHub Actions 在每次 push / PR 到 `main` 时自动执行：
+1. 全仓库 Python 语法编译检查；
+2. 单元测试（规则、候选剪枝、玩家、网络与 MCTS、参数量对齐、可视化、锦标赛 Elo）；
+3. 参数对齐检查；
+4. Gradio 界面构建检查；
+5. MCTS 热图示例生成；
+6. 多模型锦标赛与 Elo 冒烟测试；
+7. 训练流水线冒烟测试；
+8. 曲线与汇总生成。
+
+## 项目结构
+
+```text
+gobang-alphazero-parallel-mcts/
+├── gobang/
+│   ├── GobangGame.py              # 规则、胜负判定、getScore、候选点剪枝
+│   ├── GobangLogic.py             # 棋盘状态
+│   ├── GobangPlayers.py           # Random / Human / Greedy / Minimax
+│   └── pytorch/
+│       ├── GobangNNet.py          # 策略-价值双头 CNN
+│       ├── GobangResNNet.py       # 参数量对齐 ResNet+SE
+│       └── NNet.py                # 训练、predict / predict_batch、checkpoint
+├── MCTS.py                        # 单线程 + 批量并行 MCTS + Virtual Loss + 树剪枝 + Dirichlet
+├── Coach.py                       # 自博弈 + Arena + 对手池 + 优先回放 + CSV 日志
+├── Arena.py
+├── main.py                        # 命令行入口（棋盘/剪枝/并行/噪声/稳定性/架构）
+├── eval_fixed.py                  # 严格固定对手评估（swap sides + 多 seed + Minimax）
+├── benchmark_mcts.py              # 纯 MCTS 搜索基准 + VL 消融
+├── benchmark_tree_reuse.py        # 连续轨迹树复用/剪枝基准
+├── benchmark_candidate_pruning.py # 大棋盘候选点剪枝基准
+├── param_count.py                 # 参数量对齐检查
+├── plot_results.py                # 曲线、汇总与评估总表
+├── mcts_heatmap.py                # MCTS 热图分析与渲染
+├── app.py                         # Gradio 交互演示
+├── tournament.py                  # 多模型锦标赛与 Elo
+├── tests/
+│   ├── test_core.py
+│   ├── test_visualization.py
+│   └── test_tournament.py
+├── results/
+│   ├── metrics_*.csv
+│   ├── losses_*.csv
+│   ├── eval_fixed_*_swapped.json
+│   ├── benchmark_*.csv / .json
+│   ├── experiment_summary.md / .json
+│   ├── eval_summary.md / .json
+│   ├── param_alignment.md / .json
+│   └── curves/
+└── .github/workflows/ci.yml
+```
+
+## 关键修复与踩坑记录
+
+- `numpy.ndarray.tostring()` 在 NumPy 2.x 移除 → 改为 `tobytes()`；
+- 原仓库 Gobang 仅提供 Keras 实现 → 新增 PyTorch 网络与训练封装；
+- 6×6 棋盘默认 5 连珠几乎全平局 → 改为 6×6、4 子连珠 `GobangGame(6, 4)`；
+- `getGameEnded` 返回绝对棋子颜色导致胜负视角与 `Coach` 期望相反 → 改为 `board[w][h] * player`；
+- `GreedyGobangPlayer` 依赖 `getScore` → 在 `GobangGame` 中补充启发式评分；
+- 旧 `requirements.txt` 锁定 TensorFlow 2.9 / torch 1.11，与 Python 3.11 不兼容 → 仅保留 PyTorch 核心依赖；
+- `dotdict.__getattr__` 缺键抛 `KeyError` 且 `__setattr__` 未写入字典 → 修复 `utils.py`，确保 `tag` 等参数同步到字典；
+- 目标熵统计误用 `ex[2]`（价值标量）→ 改为 `ex[1]`（策略分布）；
+- 树复用基准初版用随机合法走法导致 `prune_to_subtree` 找不到后继根 → 改为连续 MCTS 轨迹；
+- `losses_default.csv` 命名问题 → 修复 tag 同步并重命名；
+- 初始 push 423 MB 被 GitHub 拒绝 → orphan 分支重建干净历史，仅保留 Gobang 相关与结果；
+- CI 无头环境绘图 → 强制 `matplotlib.use('Agg')` 并设置 `MPLBACKEND=Agg`。
+
+## Limitations
+
+- 实验主要使用 6×6、4 连珠小棋盘与单 seed（部分严格评估为 3 seeds），主要验证算法闭环与并行加速，不等价于标准 15×15 五子棋强度；
+- 随训练轮次增加，经验队列增长导致单轮耗时上升，并行加速比会随迭代略有收窄；
+- `k=4` 与 `k=8` 的对比显示并行度并非越大越好，过大的 k 在搜索质量上有轻微折衷；
+- ResNet-SE 在 20 轮小预算下为负结果，容量优势需更大规模自博弈数据验证；
+- 8×8 / 9×9 目前只完成候选剪枝搜索基准与 8×8 短轮次冒烟训练，尚未在更大棋盘上做完整 20 轮多 seed 消融；
+- `.pth.tar` 权重不入库，克隆后需本地训练或提供权重才能复现固定对手评估与真实锦标赛。
+
+## 致谢
+
+基于 [suragnair/alpha-zero-general](https://github.com/suragnair/alpha-zero-general) 的框架与游戏接口。
