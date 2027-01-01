@@ -101,6 +101,43 @@ class TestGameRules(unittest.TestCase):
         self.assertGreaterEqual(self.game.getScore(board, 1), 10000.0)
 
 
+class TestCandidatePruning(unittest.TestCase):
+    def test_empty_board_center_symmetry_even(self):
+        game = GobangGame(8, 4, candidate_radius=1)
+        board = game.getInitBoard()
+        valids = game.getValidMoves(board, 1)
+        self.assertEqual(int(np.sum(valids)), 4)
+        for pos in [(3, 3), (3, 4), (4, 3), (4, 4)]:
+            self.assertEqual(int(valids[8 * pos[0] + pos[1]]), 1)
+
+    def test_empty_board_center_odd(self):
+        game = GobangGame(9, 5, candidate_radius=1)
+        board = game.getInitBoard()
+        valids = game.getValidMoves(board, 1)
+        self.assertEqual(int(np.sum(valids)), 1)
+        self.assertEqual(int(valids[9 * 4 + 4]), 1)
+
+    def test_radius_1_neighbors(self):
+        game = GobangGame(8, 4, candidate_radius=1)
+        board = game.getInitBoard()
+        board[4][4] = 1
+        valids = game.getValidMoves(board, 1)
+        self.assertEqual(int(np.sum(valids)), 8)
+
+    def test_radius_2_neighbors(self):
+        game = GobangGame(8, 4, candidate_radius=2)
+        board = game.getInitBoard()
+        board[4][4] = 1
+        valids = game.getValidMoves(board, 1)
+        self.assertEqual(int(np.sum(valids)), 24)
+
+    def test_radius_0_full(self):
+        game = GobangGame(8, 4, candidate_radius=0)
+        board = game.getInitBoard()
+        valids = game.getValidMoves(board, 1)
+        self.assertEqual(int(np.sum(valids)), 64)
+
+
 class TestPlayers(unittest.TestCase):
     def setUp(self):
         self.game = GobangGame(6, 4)
