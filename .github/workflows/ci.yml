@@ -9,7 +9,11 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+
+    env:
+      MPLBACKEND: Agg
+      PYTHONUNBUFFERED: "1"
 
     steps:
       - uses: actions/checkout@v4
@@ -18,22 +22,35 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: 'pip'
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install numpy tqdm coloredlogs matplotlib
+          pip install numpy tqdm coloredlogs matplotlib gradio
+
+      - name: Compile check
+        run: |
+          python -m py_compile $(git ls-files '*.py')
 
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
       - name: Check parameter alignment
-        run: python param_count.py
+        run: |
+          python param_count.py
+          test -f results/param_alignment.md
+
+      - name: Build Gradio demo check
+        run: python app.py --check
+
+      - name: Generate example MCTS heatmap
+        run: |
+          python mcts_heatmap.py --example
+          test -f results/curves/demo_mcts_heatmap.png
 
       - name: Smoke test training pipeline
-        env:
-          MPLBACKEND: Agg
         run: |
           python main.py --parallel --num_parallel 8 --dirichlet_noise --dirichlet_alpha 0.3 --dirichlet_eps 0.25 --arch base --iters 1 --eps 4 --sims 10 --arena 4 --seed 42 --tag ci_smoke
           echo "=== files in results/ ==="
@@ -42,6 +59,4 @@ jobs:
           test -f results/losses_ci_smoke.csv
 
       - name: Generate plots
-        env:
-          MPLBACKEND: Agg
         run: python plot_results.py
