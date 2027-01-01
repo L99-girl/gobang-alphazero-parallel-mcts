@@ -120,6 +120,9 @@ def main():
     parser.add_argument('--arch', type=str, default='base', choices=['base', 'res'])
     parser.add_argument('--res_channels', type=int, default=56)
     parser.add_argument('--res_hidden', type=int, default=288)
+    parser.add_argument('--board_size', type=int, default=6)
+    parser.add_argument('--win_len', type=int, default=4)
+    parser.add_argument('--candidate_radius', type=int, default=0)
     parser.add_argument('--tag', type=str, default='eval')
     cli = parser.parse_args()
 
@@ -129,7 +132,7 @@ def main():
     nnet_args.res_channels = cli.res_channels
     nnet_args.res_hidden = cli.res_hidden
 
-    game = GobangGame(6, 4)
+    game = GobangGame(cli.board_size, cli.win_len, cli.candidate_radius)
     nnet = nn(game)
     nnet.load_checkpoint(os.path.dirname(cli.checkpoint), os.path.basename(cli.checkpoint))
 
@@ -146,6 +149,9 @@ def main():
     result = {
         'checkpoint': cli.checkpoint,
         'arch': cli.arch,
+        'board_size': cli.board_size,
+        'win_len': cli.win_len,
+        'candidate_radius': cli.candidate_radius,
         'sims': cli.sims,
         'games_per_seed': cli.games,
         'seeds': seeds,

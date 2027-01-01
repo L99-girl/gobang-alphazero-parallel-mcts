@@ -7,9 +7,10 @@ import numpy as np
 
 
 class GobangGame(Game):
-    def __init__(self, n=15, nir=5):
+    def __init__(self, n=15, nir=5, candidate_radius=0):
         self.n = n
         self.n_in_row = nir
+        self.candidate_radius = candidate_radius
 
     def getInitBoard(self):
         b = Board(self.n)
@@ -35,15 +36,41 @@ class GobangGame(Game):
         b = Board(self.n)
         b.pieces = np.copy(board)
         legalMoves = b.get_legal_moves(player)
+
         if len(legalMoves) == 0:
             valids[-1] = 1
             return np.array(valids)
-        for x, y in legalMoves:
+
+        if self.candidate_radius is not None and self.candidate_radius > 0:
+            occupied = np.argwhere(np.asarray(board) != 0)
+            if len(occupied) == 0:
+                if self.n % 2 == 1:
+                    candidates = [(self.n // 2, self.n // 2)]
+                else:
+                    c1 = self.n // 2 - 1
+                    c2 = self.n // 2
+                    candidates = [(c1, c1), (c1, c2), (c2, c1), (c2, c2)]
+            else:
+                r = int(self.candidate_radius)
+                candidates_set = set()
+                for (ox, oy) in occupied:
+                    ox_i, oy_i = int(ox), int(oy)
+                    for dx in range(-r, r + 1):
+                        for dy in range(-r, r + 1):
+                            if dx == 0 and dy == 0:
+                                continue
+                            nx, ny = ox_i + dx, oy_i + dy
+                            if 0 <= nx < self.n and 0 <= ny < self.n and board[nx][ny] == 0:
+                                candidates_set.add((nx, ny))
+                candidates = list(candidates_set) if candidates_set else legalMoves
+        else:
+            candidates = legalMoves
+
+        for x, y in candidates:
             valids[self.n * x + y] = 1
         return np.array(valids)
 
     def getGameEnded(self, board, player):
-        # return 0 if not ended, 1 if player won, -1 if player lost, 1e-4 if draw
         b = Board(self.n)
         b.pieces = np.copy(board)
         n = self.n_in_row
@@ -67,7 +94,6 @@ class GobangGame(Game):
         return 1e-4
 
     def getScore(self, board, player):
-        """Heuristic score for GreedyGobangPlayer (higher is better for player)."""
         b = np.copy(board)
         r = self.getGameEnded(b, player)
         if r > 0.5:
@@ -123,7 +149,6 @@ class GobangGame(Game):
     @staticmethod
     def display(board):
         n = board.shape[0]
-
         for y in range(n):
             print(y, "|", end="")
         print("")

@@ -40,6 +40,9 @@ def main():
     parser.add_argument('--arch', type=str, default='base', choices=['base', 'res'])
     parser.add_argument('--res_channels', type=int, default=56)
     parser.add_argument('--res_hidden', type=int, default=288)
+    parser.add_argument('--board_size', type=int, default=6)
+    parser.add_argument('--win_len', type=int, default=4)
+    parser.add_argument('--candidate_radius', type=int, default=0)
     parser.add_argument('--tag', type=str, default='baseline')
     parser.add_argument('--epochs', type=int, default=5)
     parser.add_argument('--channels', type=int, default=64)
@@ -86,11 +89,14 @@ def main():
         'replay_boost_latest': cli_args.replay_boost_latest,
         'replay_recent_window': cli_args.replay_recent_window,
         'arch': cli_args.arch,
+        'board_size': cli_args.board_size,
+        'win_len': cli_args.win_len,
+        'candidate_radius': cli_args.candidate_radius,
         'tag': cli_args.tag,
     })
 
     log.info('Loading %s...', Game.__name__)
-    g = Game(6, 4)
+    g = Game(cli_args.board_size, cli_args.win_len, cli_args.candidate_radius)
 
     log.info('Loading %s...', nn.__name__)
     nnet = nn(g)
