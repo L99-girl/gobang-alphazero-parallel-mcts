@@ -36,7 +36,8 @@ jobs:
           MPLBACKEND: Agg
         run: |
           python main.py --parallel --num_parallel 8 --dirichlet_noise --dirichlet_alpha 0.3 --dirichlet_eps 0.25 --arch base --iters 1 --eps 4 --sims 10 --arena 4 --seed 42 --tag ci_smoke
-          ls -l results/
+          echo "=== files in results/ ==="
+          ls -l results/ || true
           test -f results/metrics_ci_smoke.csv
           test -f results/losses_ci_smoke.csv
 

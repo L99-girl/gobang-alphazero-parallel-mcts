@@ -1,14 +1,16 @@
-class AverageMeter(object):
-    """From https://github.com/pytorch/examples/blob/master/imagenet/main.py"""
+import numpy as np
 
+
+class AverageMeter(object):
+    """Computes and stores the average and current value"""
     def __init__(self):
+        self.reset()
+
+    def reset(self):
         self.val = 0
         self.avg = 0
         self.sum = 0
         self.count = 0
-
-    def __repr__(self):
-        return f'{self.avg:.2e}'
 
     def update(self, val, n=1):
         self.val = val
@@ -19,4 +21,16 @@ class AverageMeter(object):
 
 class dotdict(dict):
     def __getattr__(self, name):
-        return self[name]
+        try:
+            return self[name]
+        except KeyError:
+            raise AttributeError(name)
+
+    def __setattr__(self, name, value):
+        self[name] = value
+
+    def __delattr__(self, name):
+        try:
+            del self[name]
+        except KeyError:
+            raise AttributeError(name)

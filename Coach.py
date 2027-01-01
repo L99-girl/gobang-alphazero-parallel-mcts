@@ -38,7 +38,7 @@ class Coach():
             canonicalBoard = self.game.getCanonicalForm(board, self.curPlayer)
             temp = int(episodeStep < self.args.tempThreshold)
 
-            if not self.args.get('reuse_tree', True):
+            if not getattr(self.args, 'reuse_tree', True):
                 self.mcts = MCTS(self.game, self.nnet, self.args)
 
             pi = self.mcts.getActionProb(canonicalBoard, temp=temp)
@@ -54,7 +54,7 @@ class Coach():
             if r != 0:
                 return [(x[0], x[2], r * ((-1) ** (x[1] != self.curPlayer))) for x in trainExamples]
 
-            if self.args.get('reuse_tree', True) and self.args.get('prune_tree', False):
+            if getattr(self.args, 'reuse_tree', True) and getattr(self.args, 'prune_tree', False):
                 next_canonical = self.game.getCanonicalForm(board, self.curPlayer)
                 self.mcts.prune_to_subtree(next_canonical)
 
@@ -81,9 +81,9 @@ class Coach():
 
             trainExamples = []
             hist_len = len(self.trainExamplesHistory)
-            if self.args.get('use_prioritized_replay', False):
-                boost_latest = int(self.args.get('replay_boost_latest', 2))
-                recent_window = int(self.args.get('replay_recent_window', 2))
+            if getattr(self.args, 'use_prioritized_replay', False):
+                boost_latest = int(getattr(self.args, 'replay_boost_latest', 2))
+                recent_window = int(getattr(self.args, 'replay_recent_window', 2))
                 for idx, e in enumerate(self.trainExamplesHistory):
                     repeat = boost_latest if idx >= hist_len - recent_window else 1
                     for _ in range(repeat):
@@ -105,8 +105,8 @@ class Coach():
             self.pnet.load_checkpoint(folder=self.args.checkpoint, filename='temp.pth.tar')
 
             opponent_source = 'prev'
-            if self.args.get('use_opponent_pool', False) and self.opponent_pool:
-                if random() < float(self.args.get('pool_sample_prob', 0.5)):
+            if getattr(self.args, 'use_opponent_pool', False) and self.opponent_pool:
+                if random() < float(getattr(self.args, 'pool_sample_prob', 0.5)):
                     chosen = choice(self.opponent_pool)
                     self.pnet.load_checkpoint(folder=self.args.checkpoint, filename=chosen)
                     opponent_source = chosen
@@ -115,9 +115,9 @@ class Coach():
 
             pmcts = MCTS(self.game, self.pnet, self.args)
 
-            # 保证训练时 NNetWrapper 使用当前 tag 写 losses_{tag}.csv
+            tag = getattr(self.args, 'tag', 'default')
             if hasattr(self.nnet, 'tag'):
-                self.nnet.tag = self.args.get('tag', 'default')
+                self.nnet.tag = tag
 
             self.nnet.train(trainExamples)
             nmcts = MCTS(self.game, self.nnet, self.args)
@@ -132,7 +132,6 @@ class Coach():
             accepted = 1 if (pwins + nwins > 0 and float(nwins) / (pwins + nwins) >= self.args.updateThreshold) else 0
             elapsed = time.time() - iter_start
             os.makedirs('./results', exist_ok=True)
-            tag = self.args.get('tag', 'default')
             csv_path = os.path.join('./results', f'metrics_{tag}.csv')
             file_exists = os.path.isfile(csv_path)
             with open(csv_path, 'a', newline='') as f:
@@ -156,9 +155,9 @@ class Coach():
                 log.info('ACCEPTING NEW MODEL')
                 self.nnet.save_checkpoint(folder=self.args.checkpoint, filename=self.getCheckpointFile(i))
                 self.nnet.save_checkpoint(folder=self.args.checkpoint, filename='best.pth.tar')
-                if self.args.get('use_opponent_pool', False):
+                if getattr(self.args, 'use_opponent_pool', False):
                     self.opponent_pool.append(self.getCheckpointFile(i))
-                    max_pool = int(self.args.get('max_pool_size', 5))
+                    max_pool = int(getattr(self.args, 'max_pool_size', 5))
                     if len(self.opponent_pool) > max_pool:
                         self.opponent_pool.pop(0)
 
