@@ -273,27 +273,19 @@ def summarize_eval():
 def main():
     os.makedirs('./results/curves', exist_ok=True)
 
-    # 1) 全量 tag 总览（自动包含 dir_res_k8）
     plot_time_and_accept(ALL_TAGS, 'all')
     plot_loss(ALL_TAGS, 'loss.png')
 
-    # 2) 兼容旧报告文件名：核心 + dir_k8 主图
     plot_time_and_accept(CORE_TAGS + ['dir_k8'], 'core')
     os.replace('./results/curves/core_iter_time.png', './results/curves/iter_time.png')
     os.replace('./results/curves/core_accepted.png', './results/curves/accepted.png')
     os.replace('./results/curves/core_arena_winrate.png', './results/curves/arena_winrate.png')
 
-    # 3) 稳定性消融单独对比图
     plot_time_and_accept(['dir_k8'] + STABILITY_TAGS, 'stability')
-
-    # 4) 网络结构对齐消融单独对比图：dir_k8 vs dir_res_k8
     plot_time_and_accept(['dir_k8'] + ARCH_TAGS, 'arch')
-
-    # 5) 熵曲线与对手池规模
     plot_entropy()
     plot_stability_specific()
 
-    # 6) 训练指标汇总
     summaries = []
     for tag in ALL_TAGS:
         s = summarize(tag)
@@ -317,9 +309,7 @@ def main():
                 f"{s['final_policy_entropy']} |\n"
             )
 
-    # 7) 固定对手评估汇总（自动包含 dir_res_k8）
     summarize_eval()
-
     print('Saved curves to ./results/curves/')
     print('Saved ./results/experiment_summary.md and ./results/eval_summary.md')
 

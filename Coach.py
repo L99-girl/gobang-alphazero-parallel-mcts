@@ -79,7 +79,6 @@ class Coach():
 
             self.saveTrainExamples(i - 1)
 
-            # 构建训练样本：普通合并 or 新近度优先回放
             trainExamples = []
             hist_len = len(self.trainExamplesHistory)
             if self.args.get('use_prioritized_replay', False):
@@ -94,7 +93,6 @@ class Coach():
                     trainExamples.extend(e)
             shuffle(trainExamples)
 
-            # 目标策略熵统计
             entropies = []
             for ex in trainExamples:
                 p = np.asarray(ex[1], dtype=np.float64)
@@ -116,6 +114,10 @@ class Coach():
                     opponent_source = 'prev'
 
             pmcts = MCTS(self.game, self.pnet, self.args)
+
+            # 保证训练时 NNetWrapper 使用当前 tag 写 losses_{tag}.csv
+            if hasattr(self.nnet, 'tag'):
+                self.nnet.tag = self.args.get('tag', 'default')
 
             self.nnet.train(trainExamples)
             nmcts = MCTS(self.game, self.nnet, self.args)

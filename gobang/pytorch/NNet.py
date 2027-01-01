@@ -22,6 +22,7 @@ class NNetWrapper(NeuralNet):
         self.action_size = game.getActionSize()
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         self.nnet.to(self.device)
+        self.tag = args.get('tag', 'default')
 
     def train(self, examples):
         input_boards, target_pis, target_vs = list(zip(*examples))
@@ -68,7 +69,7 @@ class NNetWrapper(NeuralNet):
         avg_v = total_loss_v / max(batches, 1)
         avg_entropy = total_entropy / max(batches, 1)
 
-        tag = args.get('tag', 'default')
+        tag = getattr(self, 'tag', None) or args.get('tag', 'default')
         os.makedirs('./results', exist_ok=True)
         loss_csv = os.path.join('./results', f'losses_{tag}.csv')
         file_exists = os.path.isfile(loss_csv)

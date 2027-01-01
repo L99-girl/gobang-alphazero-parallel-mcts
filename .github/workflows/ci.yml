@@ -9,17 +9,15 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.11"]
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python ${{ matrix.python-version }}
+      - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.11"
 
       - name: Install dependencies
         run: |
@@ -34,10 +32,15 @@ jobs:
         run: python param_count.py
 
       - name: Smoke test training pipeline
+        env:
+          MPLBACKEND: Agg
         run: |
           python main.py --parallel --num_parallel 8 --dirichlet_noise --dirichlet_alpha 0.3 --dirichlet_eps 0.25 --arch base --iters 1 --eps 4 --sims 10 --arena 4 --seed 42 --tag ci_smoke
+          ls -l results/
           test -f results/metrics_ci_smoke.csv
           test -f results/losses_ci_smoke.csv
 
       - name: Generate plots
+        env:
+          MPLBACKEND: Agg
         run: python plot_results.py
