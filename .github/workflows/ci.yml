@@ -50,6 +50,15 @@ jobs:
           python mcts_heatmap.py --example
           test -f results/curves/demo_mcts_heatmap.png
 
+      - name: Tournament and Elo smoke test
+        run: |
+          python tournament.py --models random_init_a,random_init_b --script_opponents random --games 2 --sims 2 --out_dir results/tournament_ci --seed 42
+          test -f results/tournament_ci/tournament_elo.md
+          test -f results/tournament_ci/tournament_elo.json
+          test -f results/tournament_ci/tournament.csv
+          test -f results/tournament_ci/curves/tournament_elo.png
+          test -f results/tournament_ci/curves/tournament_matrix.png
+
       - name: Smoke test training pipeline
         run: |
           python main.py --parallel --num_parallel 8 --dirichlet_noise --dirichlet_alpha 0.3 --dirichlet_eps 0.25 --arch base --iters 1 --eps 4 --sims 10 --arena 4 --seed 42 --tag ci_smoke
