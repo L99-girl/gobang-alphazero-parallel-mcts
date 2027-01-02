@@ -1,0 +1,4 @@
+iter,pwins,nwins,draws,accepted,iter_time_sec,avg_target_entropy,opponent_source,pool_size
+1,4,6,0,1,18.05,1.8132,prev,0
+2,6,4,0,0,4.15,1.6339,prev,0
+3,2,8,0,1,4.38,1.5474,prev,0
